@@ -1,0 +1,17 @@
+@import "tailwindcss";
+:root { font-family: system-ui, sans-serif; color: #ecf4f0; background: #10231f; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+.shell { max-width: 760px; padding: 32px 22px; margin: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 1.1rem; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #10231f; background: #8de0ac; }
+.panel { margin-top: 40px; padding: 28px; background: #1b332d; border: 1px solid #34534a; border-radius: 16px; }
+h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 750; }
+p { color: #b8cfc4; margin: 12px 0 24px; }
+.status { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #dfb65d; }
+.dot.connected { background: #8de0ac; }
+.dot.unavailable { background: #f5a3a0; }
+button { margin-top: 24px; padding: 10px 16px; border-radius: 8px; background: #8de0ac; color: #10231f; font-weight: 650; cursor: pointer; }
+button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+button:disabled { opacity: .5; cursor: wait; }
