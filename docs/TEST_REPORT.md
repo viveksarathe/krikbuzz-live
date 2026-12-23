@@ -68,3 +68,24 @@ The pre-push integration rerun exposed an intermittent `teams_name_key` violatio
 3. Why does an old admin token stop authorizing immediately after a demotion? The guard reads the account role from PostgreSQL on each protected request.
 4. Why is admin provisioning safe to repeat? It uses an insert-only conflict path and reads the existing role to distinguish an existing admin from a fan collision.
 5. Where will delivery sequencing and prediction locking live? In match-scoped transactions in the scoring and prediction milestones, with PostgreSQL keys as the final defense against duplicates.
+
+## M2.1 match initialization
+
+Stage 1 PR #1 was merged after the GitHub Foundation checks passed on the branch and the PR. Local M2.1 integration tests used disposable PostgreSQL 17 via `TEST_DATABASE_URL`.
+
+| Check | Observed result |
+|---|---|
+| `npm run test:integration -- tests/integration/match-initialization.test.js` before implementation | Failed because the match service module was absent. |
+| Same focused suite after implementation | Six passed. Covers seeded state, repeat calls after play advances, five concurrent calls, exact sequence rollover, real PostgreSQL rollback and retry, missing matches, and incomplete squads. |
+| `npm test` | 19 unit and contract tests passed. |
+| `npm run test:integration` | 26 PostgreSQL integration tests passed. |
+| `npm run lint`, `npm run build`, `git diff --check` | All exited 0. |
+| Hosted CI for M2.1 and match HTTP/worker smoke | Hosted CI pending at local verification. The service has no HTTP or worker caller in this slice. |
+
+### M2.1 review questions
+
+1. What prevents concurrent initialization from creating two cycles? The transaction locks the match row before inspecting its active cycle.
+2. What constitutes a safe repeat? The same active cycle is returned without writes or state resets.
+3. What happens if the last SQL write fails? PostgreSQL rolls back the earlier cycle, innings, stats, and over inserts.
+4. Why is the sequence still zero for a fresh demo? Initialization prepares the next cycle's first sequence. Only a committed delivery advances `matches.last_seq`.
+5. How are opening positions chosen? The home squad bats first in fixture UUID order and the first away specialist bowler opens.

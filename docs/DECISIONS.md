@@ -25,3 +25,10 @@
 - Write the ball and immutable post-delivery payload, score projections, over and cycle updates, and outbox events in one transaction. Keep network activity outside it. Replay uses committed ball sequence order, validates safe JSON integers, and deduplicates retries.
 - M4 accepts one prediction per fan, cycle, innings, and over. The transaction locks match, cycle/innings, and over in that order, rechecks the active cycle and open window, and relies on the unique key for duplicates. The first delivery locks the over even when illegal. Score pending predictions once using 10/3/0 points and total over runs including extras.
 - First-over timing, partial-over cancellation or scoring, free-hit policy, and organizer payload details remain open. The initial schema stores valid row values. The engine and its transaction tests will enforce these cross-row and timing rules.
+
+## M2.1 match initialization
+
+- Use the match row as the concurrency boundary. Inspect scheduled and live cycles inside the match lock and refuse inconsistent existing state. A completed cycle can be followed by a higher cycle number under the same stable match ID.
+- Initialize both innings and their zeroed player stats. The first innings is live with one open over. The second is scheduled with player positions unset. Start the cycle at the next sequence while leaving `matches.last_seq` unchanged. Use a decimal string for the internal result and `BigInt` for arithmetic.
+- Use the existing synthetic 11-player squads. The home team bats first, with its first two players in UUID order. The away team's first `bowler` in that order opens. The seed IDs encode the demo fixture order. A match with incomplete squads or without an away bowler fails before any writes. No migration is required for this fixture policy.
+- The service remains an internal module. Future simulator and admin entry points must take the same match-row lock when mutating match state. First-over prediction timing and settlement remain with the later prediction slice.

@@ -5,3 +5,5 @@ Stage 0: ChatGPT/Codex generated scaffold code based on the owner's locked archi
 For Stage 1 steps 1–2, Codex drafted the owner-approved plan, wrote the database integration tests before the migration and seed, and ran them against disposable PostgreSQL. The owner approved the plan and is reviewing the implementation. This slice made no Sarvam calls.
 
 For Stage 1 steps 3–4, Codex wrote failing signup, login, authorization, and provisioning tests before implementing the corresponding code, then ran the tests against disposable PostgreSQL. This slice did not use Sarvam.
+
+For M2.1, Codex wrote the PostgreSQL initialization, retry, concurrency, rollover, and rollback tests, then implemented the service and its SQL queries. The product did not call an AI provider in this slice.
