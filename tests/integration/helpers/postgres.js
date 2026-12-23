@@ -29,7 +29,7 @@ export async function createTestSchema() {
 
   return {
     pool,
-    runScript: (filename, cwd = repoRoot) => runScript(filename, cwd, databaseUrl),
+    runScript: (filename, cwd = repoRoot, env = {}) => runScript(filename, cwd, databaseUrl, env),
     async close() {
       try {
         await pool.query(`DROP SCHEMA ${schema} CASCADE`);
@@ -40,11 +40,11 @@ export async function createTestSchema() {
   };
 }
 
-function runScript(filename, cwd, databaseUrl) {
+function runScript(filename, cwd, databaseUrl, env) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [filename], {
       cwd,
-      env: { ...process.env, DATABASE_URL: databaseUrl },
+      env: { ...process.env, ...env, DATABASE_URL: databaseUrl },
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 8000,
     });

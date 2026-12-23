@@ -43,3 +43,9 @@ Entity IDs use UUIDs, delivery order uses `bigint`, scoring counters use integer
 - Additional foreign-key and JSON indexes can be assessed once the queries exist. Extra indexes increase writes on each delivery or event.
 
 Stage 2 will serialize delivery writes with a match-row lock and make sequence contiguous by updating the ball, score, sequence, and outbox together. Later milestones determine player eligibility, free-hit policy, prediction state transitions, replay delivery, and AI grounding.
+
+## Authentication and authorization
+
+The auth router validates requests with shared Zod schemas before database work. Signup hashes the password asynchronously with bcrypt cost 12 and inserts a `fan` using a parameterized query. The database arbitrates duplicate signup through the canonical email key. Login checks the stored hash, using a dummy digest at the same cost when an account is missing, and responds with an explicit user projection.
+
+The server signs tokens containing the user ID, issuer, audience, and expiry. The middleware verifies these claims and HS256, then queries the account by ID for its current role. Role guards return `403` for signed-in users with the wrong role and `401` when valid authentication is missing. The explicit admin command uses the same hashing and insert code, with `admin` set within the command. The unique email conflict path preserves the stored credentials and role.

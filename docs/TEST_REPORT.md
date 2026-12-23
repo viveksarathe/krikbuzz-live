@@ -41,3 +41,30 @@ Environment on 23 Dec 2026 IST was the local macOS workspace on branch `stage-1-
 3. Why can a seed run again after play starts? Stable fixture IDs are inserted with `ON CONFLICT (id) DO NOTHING`, so the seed never updates the match row.
 4. Why can two illegal deliveries have the same legal-ball number? `delivery_in_over` counts all deliveries and is the unique position within an over. `legal_ball_no` counts only legal deliveries.
 5. What will make sequence contiguous? The scoring transaction will lock the match, allocate `last_seq + 1`, and commit it with the delivery, score, and outbox row.
+
+## Stage 1 steps 3–4
+
+Local macOS workspace on `stage-1-schema-and-demo`, Node v26.4.0, Vitest 4.1.12, and disposable PostgreSQL 17.12. Integration commands used an explicit `TEST_DATABASE_URL` for `krikbuzz_test` with fresh test schemas.
+
+| Check | Observed result |
+|---|---|
+| Signup/login and config tests before implementation | Six auth contract cases and three integration cases returned `404` because the auth routes were missing. Two config cases failed because the auth config function was missing. Existing health contracts passed. |
+| Guard and admin tests before implementation | The guard suite reported the missing middleware module. All three provisioning cases failed because the CLI entry point was missing. |
+| `npm test` | 19 passed across four files. |
+| `npm run test:contract` | 11 passed across two files. Included in the `npm test` total. |
+| `npm run test:integration` | 20 passed across five files. Includes concurrent signup, invalid credentials, expired/tampered or mis-scoped JWTs, current-role changes, and repeat/fan-collision admin provisioning. |
+| `npm run lint`, `npm run build`, `git diff --check` | All exited 0. |
+| Disposable real-server smoke | `db:migrate`, `db:seed`, and `db:seed:admin` twice exited 0. Missing JWT key prevented startup. Valid startup returned the exact public health payload, signup returned 201, and fan and admin login both returned 200. |
+| Hosted CI for steps 3–4, production bcrypt cost, browser auth, and real protected match routes | Pending. Stage 1 exercised the actual guards on test-only routes. |
+
+Dependency installation first hit sandbox DNS restrictions and succeeded with approved registry access. npm reported pending install-script approvals for bcrypt and esbuild under the local npm version. The bcrypt runtime, integration tests, and web build ran successfully with the installed packages.
+
+The pre-push integration rerun exposed an intermittent `teams_name_key` violation between concurrent demo seed commands. The seed now takes a transaction-scoped advisory lock before inserting fixtures. The concurrency test runs six seed processes and still verifies rollback for a genuine different-ID collision in a separate case.
+
+### Auth review questions
+
+1. What decides the winner in a concurrent signup? The canonical email unique constraint, used directly as the insert conflict target.
+2. Why validate password bytes? Bcrypt operates on up to 72 bytes, and one character can occupy multiple UTF-8 bytes.
+3. Why does an old admin token stop authorizing immediately after a demotion? The guard reads the account role from PostgreSQL on each protected request.
+4. Why is admin provisioning safe to repeat? It uses an insert-only conflict path and reads the existing role to distinguish an existing admin from a fan collision.
+5. Where will delivery sequencing and prediction locking live? In match-scoped transactions in the scoring and prediction milestones, with PostgreSQL keys as the final defense against duplicates.

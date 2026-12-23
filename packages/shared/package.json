@@ -1,1 +1,11 @@
-{"name":"@krikbuzz/shared","version":"0.1.0","private":true,"type":"module","exports":"./src/index.js"}
+{
+  "name": "@krikbuzz/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./auth": "./src/auth.js"
+  },
+  "dependencies": { "zod": "^4.6.7" }
+}
