@@ -11,7 +11,9 @@
     "dev:web": "npm run dev --workspace=@krikbuzz/web",
     "dev:infra": "docker compose up -d postgres redis",
     "db:migrate": "node --env-file-if-exists=.env apps/api/src/db/migrate.js",
-    "test": "vitest run",
+    "db:seed": "node --env-file-if-exists=.env database/seeds/demo.js",
+    "test": "vitest run tests/unit tests/contract",
+    "test:integration": "vitest run --dir tests/integration",
     "test:contract": "vitest run tests/contract",
     "build": "npm run build --workspace=@krikbuzz/web",
     "lint": "eslint ."

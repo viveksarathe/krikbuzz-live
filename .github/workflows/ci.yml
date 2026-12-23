@@ -7,6 +7,20 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: krikbuzz_test
+          POSTGRES_PASSWORD: ci_test_only
+          POSTGRES_DB: krikbuzz_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U krikbuzz_test -d krikbuzz_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,4 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npm run test:integration
+        env:
+          TEST_DATABASE_URL: postgresql://krikbuzz_test:ci_test_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/krikbuzz_test
       - run: npm run build
