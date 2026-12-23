@@ -25,3 +25,40 @@
 3. For a new cycle, the service loads both 11-player squads. The home team bats first. Its first two UUID-ordered players open, and the first away player with role `bowler` bowls. The cycle's `first_seq` is `last_seq + 1`, calculated with `BigInt`. The return field `lastSeq` is a decimal string.
 4. The repository inserts the cycle, both innings, the opening over, and stats, then updates the match pointer. The second innings stays scheduled with player positions unset. The innings and over sequence fields are populated when deliveries exist.
 5. `withTransaction` commits all changes together. A failure at any point rolls back the cycle, innings, over, stats, and pointer. The tests inject a real PostgreSQL trigger failure at the pointer update to verify rollback after the earlier inserts.
+
+## Pure delivery scoring (M2.2)
+
+The scorer is in `apps/api/src/modules/match/scoring.js`. Its current caller is `tests/unit/scoring.test.js`. M2.3 will adapt locked database rows to this interface.
+
+| Function | Caller | Inputs and output | Responsibility |
+|---|---|---|---|
+| `scoreDelivery(currentState, deliveryInput)` | Scoring unit tests | Innings, over, rosters, and one credited delivery → `{ball, deltas, nextState, overCompleted, inningsCompleted}`. | Parses inputs, calculates run and wicket credits, determines strike and completion, and returns new state. |
+| `validateState(state)` | `scoreDelivery` | Parsed current state → completes or throws `RangeError`. | Confirms that the innings and over accept a delivery, their counters agree, and the active players are eligible from the supplied squads. |
+| `validateDelivery(innings, over, delivery, legal, totalRuns)` | `scoreDelivery` | Parsed state and delivery plus derived legal-ball increment and total runs → completes or throws `RangeError`. | Rejects wrong participants, conflicting runs or wicket fields, invalid boundary or chase credits, and values that exceed storage limits. |
+
+### Input and output contract
+
+- `currentState.battingOrder` and `bowlingSquad` contain 11 distinct UUIDs each with no shared members. The batting roster is in batting order. The bowling roster order is immaterial to the scorer.
+- `currentState.innings` contains `number`, `status`, `runs`, `extras`, `wickets`, `legalBalls`, `target`, `strikerId`, `nonStrikerId`, `bowlerId`, `nextBatterIndex`, and `freeHitPending`. Supply `target: null` for innings 1 and a positive target for innings 2. `nextBatterIndex` is zero-based. It starts at `2` with the openers at the crease.
+- `currentState.over` contains `number`, `status`, `runs`, `legalBalls`, and `deliveries`. `deliveries` is the number of existing deliveries in this over, including illegal ones. An empty over starts `open`. Its first delivery moves it to `locked`.
+- `deliveryInput` contains `batterId`, `nonStrikerId`, `bowlerId`, `batRuns`, `extraRuns`, `extraType`, and optionally `boundary` and `wicket`. `extraType` is `none`, `wide`, `no_ball`, `byes`, or `leg_byes`. `extraRuns` includes the automatic penalty. Use `boundary: 4` or `6` only when the official credit includes that boundary allowance. A `wicket` is `{type, batterId}` for a striker dismissed `bowled` or `caught`. Omit optional fields or use `null` when absent.
+- `ball` contains camelCase equivalents of the delivery facts in `balls`. Its `deliveryInOver` increments for every delivery and `legalBallNo` advances only on legal deliveries. `deltas.innings` and `deltas.over` are counter increments. `deltas.playerStats` contains two `playerId`-keyed updates with additive counters and `isOut: true` when the striker is dismissed. `nextState` is a fresh snapshot with updated positions, scores, and free-hit state. Shape errors are `ZodError`s.
+
+### Worked examples
+
+| Delivery or series | Result |
+|---|---|
+| Boundary four, penalty-wide, single | Six runs, one extra, three deliveries, and two legal balls. The single rotates strike. |
+| Wide plus one completed run | Two extras and two runs conceded. The delivery position advances, the legal-ball number stays put, and the completed run rotates strike. |
+| No-ball hit for six | Seven total runs, six batter runs, one extra, and seven conceded. The batter gets a six and a ball faced. The next delivery is a free hit. |
+| Three byes | Three extras, one legal ball, and zero runs conceded by the bowler. Strike rotates. |
+| Single on the sixth legal ball | The running single and the end-of-over change of ends cancel each other, so the same batter faces the next over. |
+| Striker caught on the sixth legal ball | The replacement takes the striker's end before the over-end swap. The surviving batter faces the next over if the innings continues. |
+
+### Limits and persistence handoff
+
+The scorer accepts final credited outcomes. It does not adjudicate no-ball or wide calls, leg-bye eligibility, catches, or the timing of an attempted winning run. It counts a ball faced on every legal delivery and on a no-ball with bat runs. A bowling dot is a legal delivery yielding zero team runs. Pending free hits survive a wide or another no-ball and clear on legal deliveries. A chase ends at its target, with a full boundary allowance when the chase is still live at the boundary. [ICC T20I playing conditions](https://images.icc-cricket.com/image/upload/prd/rz8dfczzfiwa0pwzmcs3.pdf), [MCC Laws of Cricket](https://www.lords.org/getmedia/a4ef9f77-2a25-4f5b-a286-4601f08e6334/Laws-of-Cricket-2017-Code-4th-Edition-%282026%29_5.pdf).
+
+A no-ball with byes or leg-byes would require two extra classifications, which the `balls.extra_type` column cannot represent. Mixed extras, run-outs, other dismissal types, overthrows, short runs, and independent penalty awards are outside this model. Boundary credit and free-hit state have no dedicated columns and can be stored in the existing post-ball `event_payload` for replay and restart.
+
+M2.3 must load the current cycle, innings, over, roster and player eligibility under the match lock. It must recover the over's previous delivery position and pending free-hit state, then call the scorer. Only the transaction allocates `matches.last_seq + 1`. It must commit the ball, canonical replay payload, counter changes, state transitions, and outbox together. The caller selects the next bowler, creates the next over, closes partial overs, handles the innings switch or match result, and supplies any upcoming chase target. The scorer reports a partial over as incomplete even when the innings is finished.

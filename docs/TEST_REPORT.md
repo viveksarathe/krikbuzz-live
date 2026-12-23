@@ -93,3 +93,23 @@ The pre-merge local rerun passed all 45 tests, lint, and build.
 3. What happens if the last SQL write fails? PostgreSQL rolls back the earlier cycle, innings, stats, and over inserts.
 4. Why is the sequence still zero for a fresh demo? Initialization prepares the next cycle's first sequence. Only a committed delivery advances `matches.last_seq`.
 5. How are opening positions chosen? The home squad bats first in fixture UUID order and the first away specialist bowler opens.
+
+## M2.2 pure delivery scoring
+
+Local verification on `m2-delivery-scoring` from `87664e3`, with disposable PostgreSQL 17 for the unchanged database integration suite.
+
+| Check | Observed result |
+|---|---|
+| `./node_modules/.bin/vitest run tests/unit/scoring.test.js` | Initially failed on the missing scoring module. Two added validation cases then failed on an impossible illegal-delivery or free-hit state. After the corresponding implementation, all 73 scoring cases passed. |
+| `npm test` | 92 passed across five files, including all 73 scoring cases. |
+| `npm run test:integration` | All 26 existing PostgreSQL cases passed. Scoring has no database integration in this slice. |
+| `npm run lint`, `npm run build`, `git diff --check` | All exited 0. |
+| Match delivery transaction, HTTP and worker smoke | Deferred to later slices. |
+
+### M2.2 review questions
+
+1. What changes on a wide or no-ball? The delivery position and credited runs change. The legal-ball number stays put, and the persistence layer later assigns a match sequence to the committed delivery.
+2. Why carry an explicit boundary marker? An all-run four earns four batter runs without adding a boundary to the batter's stats.
+3. What happens to strike on the sixth legal ball? The end-of-over swap is applied after any running swap or wicket replacement when the innings continues.
+4. Why reject a no-ball plus byes? The single extra type cannot keep the penalty and the byes separately attributable.
+5. What must survive restart? The committed score, last delivery position, current player IDs, boundary evidence, pending free hit, and match sequence checkpoint.
