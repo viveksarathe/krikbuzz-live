@@ -7,3 +7,7 @@ For Stage 1 steps 1–2, Codex drafted the owner-approved plan, wrote the databa
 For Stage 1 steps 3–4, Codex wrote failing signup, login, authorization, and provisioning tests before implementing the corresponding code, then ran the tests against disposable PostgreSQL. This slice did not use Sarvam.
 
 For M2.1, Codex wrote the PostgreSQL initialization, retry, concurrency, rollover, and rollback tests, then implemented the service and its SQL queries. The product did not call an AI provider in this slice.
+
+For M2.2, Codex wrote the scoring unit cases and verified the rules against the repository specification and the cited cricket playing conditions. The scorer has no AI dependency.
+
+During M2.2 review, Codex reproduced the restored free-hit validation failure with a unit test and checked the free-hit and dot-stat conventions against the cited playing conditions and scoring guide.
