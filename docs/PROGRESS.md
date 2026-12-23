@@ -7,6 +7,6 @@ Stage 1 steps 3–4 — merged into `main` in PR #1 after the GitHub checks pass
 
 Stage 2 M2.1 — match initialization merged into `main` from `4ee05c8` through [PR #2](https://github.com/viveksarathe/krikbuzz-live/pull/2), merge commit `19bd97bc081c97cfeb41de07a7cbbf1fcc83acea`. The Foundation checks passed for both the branch push and the PR. Both completed feature branches were deleted locally and on GitHub after verifying their commits were in `main`.
 
-Stage 2 M2.2 — pure delivery scoring implemented on `m2-delivery-scoring` for review. Scoring and validation return a delivery, counter deltas, and next state. The next slice, M2.3, covers transactional delivery persistence. Match HTTP and worker entry points remain pending.
+Stage 2 M2.2 — pure delivery scoring on `m2-delivery-scoring` awaiting review. The follow-up accepts a pending free hit restored into an empty over and specifies the persisted flag in the codebase guide. M2.3 remains pending and covers transactional delivery persistence. Match HTTP and worker entry points remain pending.
 
 Stage 0 and Stage 1 checks are recorded in the [test report](TEST_REPORT.md). The Stage 1 database tests ran against disposable Docker PostgreSQL. The GitHub repository remains private pending publication approval.

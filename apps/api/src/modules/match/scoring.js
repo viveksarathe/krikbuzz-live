@@ -114,7 +114,7 @@ function validateState({ innings, over, battingOrder, bowlingSquad }) {
   const expectedOverStatus = over.deliveries === 0 ? 'open' : 'locked';
   const illegalDeliveries = over.deliveries - over.legalBalls;
   if (over.status !== expectedOverStatus || over.legalBalls === ballsPerOver || illegalDeliveries < 0
-      || illegalDeliveries > Math.min(over.runs, innings.extras) || (innings.freeHitPending && illegalDeliveries === 0)
+      || illegalDeliveries > Math.min(over.runs, innings.extras)
       || over.runs > innings.runs || (over.deliveries === 0 && over.runs !== 0)
       || innings.legalBalls !== (over.number - 1) * ballsPerOver + over.legalBalls) {
     throw new RangeError('Inconsistent or closed over');

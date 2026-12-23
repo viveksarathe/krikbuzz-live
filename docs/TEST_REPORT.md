@@ -113,3 +113,7 @@ Local verification on `m2-delivery-scoring` from `87664e3`, with disposable Post
 3. What happens to strike on the sixth legal ball? The end-of-over swap is applied after any running swap or wicket replacement when the innings continues.
 4. Why reject a no-ball plus byes? The single extra type cannot keep the penalty and the byes separately attributable.
 5. What must survive restart? The committed score, last delivery position, current player IDs, boundary evidence, pending free hit, and match sequence checkpoint.
+
+### M2.2 free-hit review
+
+The restored-empty-over test failed with `Inconsistent or closed over` before the fix. After removing the over-local dependency, all 74 scoring tests passed as part of `npm test` (93 unit and contract tests). The regression suite also verifies repeated no-balls and wides at the sixth legal-ball position, legal sixth-ball consumption, and scoreless wickets counted as dots. All 26 PostgreSQL integration tests, lint, build, and `git diff --check` passed. Free-hit database restoration is deferred to M2.3.

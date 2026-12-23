@@ -103,7 +103,7 @@ describe('overs and dismissals', () => {
     const current = state();
     const result = scoreDelivery(current, delivery(current, { wicket: { type, batterId: first } }));
     expect(result.ball).toMatchObject({ isWicket: true, dismissedBatterId: first, dismissalType: type });
-    expect(result.deltas.playerStats).toMatchObject([{ playerId: first, isOut: true }, { playerId: bowler, wickets: 1 }]);
+    expect(result.deltas.playerStats).toMatchObject([{ playerId: first, isOut: true }, { playerId: bowler, wickets: 1, dots: 1 }]);
     expect(result.nextState.innings).toMatchObject({ wickets: 1, strikerId: incoming, nonStrikerId: second, nextBatterIndex: 3 });
   });
 
@@ -121,6 +121,40 @@ describe('overs and dismissals', () => {
     expect(wide.nextState.innings.freeHitPending).toBe(true);
     expect(() => scoreDelivery(wide.nextState, delivery(wide.nextState, { wicket: { type: 'bowled', batterId: first } }))).toThrow();
     expect(scoreDelivery(wide.nextState, delivery(wide.nextState)).nextState.innings.freeHitPending).toBe(false);
+  });
+
+  it('keeps the sixth legal-ball slot pending through repeated illegal balls and consumes the free hit before the next over', () => {
+    let current = afterFive();
+    for (const extraType of ['no_ball', 'wide', 'no_ball', 'wide']) {
+      const scored = scoreDelivery(current, delivery(current, { extraType, extraRuns: 1 }));
+      expect(scored).toMatchObject({ ball: { legalBallNo: 5 }, overCompleted: false,
+        nextState: { innings: { freeHitPending: true } } });
+      current = scored.nextState;
+    }
+
+    const sixth = scoreDelivery(current, delivery(current));
+    expect(sixth).toMatchObject({ ball: { deliveryInOver: 12, legalBallNo: 6 }, overCompleted: true,
+      nextState: { innings: { strikerId: second, freeHitPending: false } } });
+    const nextOver = state({ ...sixth.nextState.innings, bowlerId: otherBowler }, { number: 2 });
+    const result = scoreDelivery(nextOver, delivery(nextOver, { wicket: { type: 'caught', batterId: second } }));
+    expect(result.ball).toMatchObject({ overNo: 2, deliveryInOver: 1, legalBallNo: 1, isWicket: true });
+  });
+
+  it('accepts an innings-level pending flag restored into an empty over and retains it through illegal deliveries', () => {
+    const payload = JSON.parse('{"freeHitPending":true}');
+    let current = state({ runs: 1, extras: 1, legalBalls: 6, strikerId: second, nonStrikerId: first,
+      bowlerId: otherBowler, freeHitPending: payload.freeHitPending }, { number: 2 });
+    for (const extraType of ['wide', 'no_ball', 'no_ball']) {
+      const scored = scoreDelivery(current, delivery(current, { extraType, extraRuns: 1 }));
+      expect(scored.ball.legalBallNo).toBe(0);
+      expect(scored.nextState.innings.freeHitPending).toBe(true);
+      current = scored.nextState;
+    }
+    expect(() => scoreDelivery(current, delivery(current, { wicket: { type: 'bowled', batterId: second } })))
+      .toThrow('Unsupported wicket for this delivery');
+    const legal = scoreDelivery(current, delivery(current));
+    expect(legal).toMatchObject({ ball: { deliveryInOver: 4, legalBallNo: 1 },
+      nextState: { innings: { freeHitPending: false } } });
   });
 });
 
@@ -181,7 +215,6 @@ describe('validation', () => {
     [state({}, { number: 0 })], [state({}, { number: 21 })], [state({}, { number: 2 })],
     [state({}, { status: 'locked', legalBalls: 1, deliveries: 0 })],
     [state({ runs: 1 }, { status: 'locked', runs: 1, deliveries: 1 })],
-    [state({ freeHitPending: true })],
     [state({ legalBalls: 6 }, { status: 'locked', legalBalls: 6, deliveries: 6 })],
     [{ ...state(), bowlingSquad: [...battingOrder] }],
   ])('rejects invalid innings or over state (%#)', current => {
