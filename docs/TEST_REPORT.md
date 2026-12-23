@@ -80,7 +80,11 @@ Stage 1 PR #1 was merged after the GitHub Foundation checks passed on the branch
 | `npm test` | 19 unit and contract tests passed. |
 | `npm run test:integration` | 26 PostgreSQL integration tests passed. |
 | `npm run lint`, `npm run build`, `git diff --check` | All exited 0. |
-| Hosted CI for M2.1 and match HTTP/worker smoke | Hosted CI pending at local verification. The service has no HTTP or worker caller in this slice. |
+| GitHub Foundation checks for M2.1 | Passed on the [branch push](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51290303140) and on [PR #2](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51312338390) for implementation commit `4ee05c8`. |
+| Merge verification | [PR #2](https://github.com/viveksarathe/krikbuzz-live/pull/2) merged after CI passed and source review found no unresolved concurrency, rollback, sequence, or scope issues. The merge commit is `19bd97bc081c97cfeb41de07a7cbbf1fcc83acea`. Local `main` was fast-forwarded to that commit. |
+| Match HTTP and worker smoke | Pending. The service has no HTTP or worker caller in this slice. |
+
+The pre-merge local rerun passed all 45 tests, lint, and build.
 
 ### M2.1 review questions
 
