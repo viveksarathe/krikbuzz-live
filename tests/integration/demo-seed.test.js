@@ -19,8 +19,9 @@ async function runSeed() {
   expect(result.code, result.output).toBe(0);
 }
 
-it('seeds stable squads and a scheduled match even when two seeds start together', async () => {
-  await Promise.all([runSeed(), runSeed()]);
+it('seeds stable squads and a scheduled match when several seeds start together', async () => {
+  const results = await Promise.all(Array.from({ length: 6 }, () => database.runScript(seed)));
+  for (const result of results) expect(result.code, result.output).toBe(0);
   const { rows: first } = await database.pool.query(`SELECT t.id, t.name, t.short_name,
     array_agg(p.id ORDER BY p.id) AS player_ids FROM teams t JOIN players p ON p.team_id = t.id
     GROUP BY t.id ORDER BY t.short_name`);

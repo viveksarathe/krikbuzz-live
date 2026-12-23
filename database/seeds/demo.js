@@ -50,6 +50,8 @@ try {
   if (!config.DATABASE_URL) throw new Error('DATABASE_URL is required');
   pool = createPool(config);
   await withTransaction(pool, async client => {
+    // Serialize seed commands before inserting rows with multiple unique keys.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext(current_schema()))', ['krikbuzz:demo-seed']);
     for (const squad of squads) {
       const teamId = fixtureId(squad.key);
       await client.query(`INSERT INTO teams (id, name, short_name) VALUES ($1, $2, $3)
