@@ -1,7 +1,8 @@
 import express from 'express';
 import helmet from 'helmet';
+import { createAuthRouter } from './modules/auth/routes.js';
 
-export function createApp({ checkReady } = {}) {
+export function createApp({ checkReady, pool, authConfig } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -21,6 +22,8 @@ export function createApp({ checkReady } = {}) {
       return res.status(503).json({ status: 'not_ready' });
     }
   });
+
+  if (pool && authConfig) app.use('/api/auth', createAuthRouter({ pool, authConfig }));
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
   app.use((error, _req, res, next) => {

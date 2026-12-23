@@ -4,3 +4,24 @@
 - Stage 0 defaults: Node 24, Express 5, Vite 7, React 19, Tailwind 4; local loopback only, Postgres 17 and Redis 7 images, readiness separate from exact health response. Version selections are implementation defaults, not organizer requirements.
 - Stage 0 uses explicit JS ESM code, no ORM and no TypeScript.
 - Pending: organizer exact payload schemas, first-over window, partial-over scoring, provider quota, deployment domain and actual infrastructure limits. See master spec.
+
+## Stage 1 database and fixture
+
+- **Owner-approved scope.** Migration and demo seeding are the first slice. Authentication and admin provisioning follow owner review. The future admin command will use explicit credentials and preserve existing admin credentials on repeat.
+- **Canonical accounts.** PostgreSQL rejects noncanonical email and independently enforces uniqueness on the stored value. Future signup can rely on a single database constraint for races. Direct inserts must already be normalized.
+- **Safe fixture.** Stable UUIDs and a single insert-only transaction preserve an existing match and its cycle pointer. The first cycle and business rules belong to the scoring milestone. A fixture name held by a different ID causes a rollback when inserting a missing row.
+- **Initial indexes.** Use key-backed indexes and five access-path indexes for delivery ranges, predictions, chat, and unpublished outbox work. Add player-specific and other foreign-key indexes when queries justify their write cost. Chat's composite foreign key already implies match existence.
+- **Integration isolation.** Require `TEST_DATABASE_URL` for `krikbuzz_test` and use fresh per-test schemas. CI is configured with a disposable PostgreSQL 17 service. Local verification used a disposable equivalent. Hosted CI execution is pending.
+
+## Stage 1 authentication
+
+- Signup assigns `fan` and rejects a submitted role with `400`. Concurrent signup uses `ON CONFLICT ON CONSTRAINT users_email_key DO NOTHING` and maps the losing insert to `409`. Login returns one generic credential error. Passwords are bounded in UTF-8 bytes and hashed asynchronously with bcrypt cost 12. Benchmark the cost on the deployment host.
+- Tokens use HS256, a UUID subject, service issuer and audience, and a required expiry. The default TTL is one hour. Startup requires a base64url secret generated from at least 32 random bytes. Protected requests fetch the current account role from PostgreSQL. `fan` and `admin` guards currently require an exact role match.
+- Provision admins with the explicit environment-driven CLI. An existing admin is preserved, including its hash, even when new password input is supplied. An existing fan email is a collision and exits with an error. Auth request throttling and frontend token storage remain deferred before public exposure.
+
+## Deferred scoring and prediction invariants
+
+- M2 allocates `matches.last_seq + 1` under a match-row lock for every committed delivery, including wides and no-balls. The sequence continues across cycle changes and restarts and rolls back on transaction failure. Timer and admin simulation use the same engine and lock. Only legal deliveries consume the legal-ball quota, and the engine owns strike changes, innings and chase completion, player eligibility, and score projections.
+- Write the ball and immutable post-delivery payload, score projections, over and cycle updates, and outbox events in one transaction. Keep network activity outside it. Replay uses committed ball sequence order, validates safe JSON integers, and deduplicates retries.
+- M4 accepts one prediction per fan, cycle, innings, and over. The transaction locks match, cycle/innings, and over in that order, rechecks the active cycle and open window, and relies on the unique key for duplicates. The first delivery locks the over even when illegal. Score pending predictions once using 10/3/0 points and total over runs including extras.
+- First-over timing, partial-over cancellation or scoring, free-hit policy, and organizer payload details remain open. The initial schema stores valid row values. The engine and its transaction tests will enforce these cross-row and timing rules.

@@ -1,10 +1,11 @@
 import Redis from 'ioredis';
 import { createApp } from './app.js';
-import { readConfig } from './config.js';
+import { readAuthConfig, readConfig } from './config.js';
 import { createPool } from './db/pool.js';
 
 const config = readConfig();
-const pool = config.DATABASE_URL ? createPool(config) : null;
+const authConfig = readAuthConfig();
+const pool = createPool(config);
 const redis = config.REDIS_URL ? new Redis(config.REDIS_URL, {
   lazyConnect: true, enableOfflineQueue: false, maxRetriesPerRequest: 0,
   connectTimeout: 3000, commandTimeout: 3000,
@@ -13,8 +14,10 @@ redis?.on('error', () => console.error('Redis connection failed'));
 redis?.connect().catch(() => { /* readiness remains false until Redis recovers */ });
 
 const app = createApp({
+  pool,
+  authConfig,
   checkReady: async () => {
-    if (!pool || !redis || redis.status !== 'ready') return false;
+    if (!redis || redis.status !== 'ready') return false;
     const [, pong] = await Promise.all([pool.query('SELECT 1'), redis.ping()]);
     return pong === 'PONG';
   }
@@ -30,7 +33,7 @@ async function stop() {
   const deadline = setTimeout(() => process.exit(1), 10000).unref();
   server.close(async () => {
     redis?.disconnect();
-    await pool?.end();
+    await pool.end();
     clearTimeout(deadline);
     process.exitCode = 0;
   });

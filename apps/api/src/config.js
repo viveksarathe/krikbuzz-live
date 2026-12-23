@@ -9,7 +9,24 @@ const schema = z.object({
 });
 
 export function readConfig(env = process.env) {
-  const parsed = schema.safeParse(env);
+  return parseConfig(schema, env);
+}
+
+const authSchema = z.object({
+  JWT_SECRET: z.string().regex(/^[A-Za-z0-9_-]+$/).refine(value => {
+    const bytes = Buffer.from(value, 'base64url');
+    return bytes.length >= 32 && bytes.toString('base64url') === value;
+  }),
+  JWT_TTL: z.string().regex(/^[1-9][0-9]{0,7}[smhd]$/).default('1h'),
+});
+
+export function readAuthConfig(env = process.env) {
+  const { JWT_SECRET, JWT_TTL } = parseConfig(authSchema, env);
+  return { secret: Buffer.from(JWT_SECRET, 'base64url'), ttl: JWT_TTL };
+}
+
+function parseConfig(configSchema, env) {
+  const parsed = configSchema.safeParse(env);
   if (!parsed.success) {
     throw new Error('Invalid configuration: ' + parsed.error.issues.map(issue => issue.path.join('.')).join(', '));
   }
