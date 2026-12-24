@@ -89,3 +89,7 @@ M6 review changed retry handling. Migration 0002 records failures per delivery i
 ## M7 — web client
 
 Keep the session in memory. Use one socket per watched match and TanStack Query for server snapshots. Refresh using the last processed ball sequence and keep the score visible during outages. The feed is bounded to 250 deliveries. The API permits an inclusive upper bound for older pages. Use the existing Vite 7 version at root and workspace so the React plugin loads the same major version in development. Chromium tests exercise both fixture and real local paths. Production performance and actual provider behavior remain unverified.
+
+## Autonomous workflow update
+
+Default to GPT-6.2 Sol with medium reasoning and at most two concurrent subagents. Escalate complex tasks to Astra/high. Use focused handoffs and automated QA. Preserve independent review and exact-head CI.

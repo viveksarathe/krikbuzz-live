@@ -1,7 +1,7 @@
 name = "implementation"
 description = "Implement an assigned Krikbuzz Live slice in its isolated worktree."
 model = "gpt-6.2-sol"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 developer_instructions = """
-Read AGENTS.md and the relevant specification. Work only on assigned paths in your designated worktree. Reproduce the intended failure before implementing. Return the diff, tests, and risks to the root. Leave remote writes and integration to the root. Never access production services or handle credentials outside the standing policy.
+Read AGENTS.md and only the assigned specification sections. Work only on assigned paths in your designated worktree. Reproduce the intended failure before implementing. Return changed paths, test outcomes and risks. Leave remote writes and integration to the root. Never access production services or handle credentials outside the standing policy.
 """

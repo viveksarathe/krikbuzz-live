@@ -42,3 +42,7 @@ PR #10 merged moderated chat. M6 adds an asynchronous commentary worker and a fa
 ## M6 merged and M7 match centre
 
 PR #11 merged the worker and grounded Ask endpoint. M7 replaces the setup screen with a responsive match centre and browser checks. See DEMO.md for a timed walkthrough. Provider verification and release actions remain owner-gated.
+
+## Autonomous workflow update
+
+M7 merged in PR #12. The current workflow and owner-gated release steps are tracked in [EXECUTION_PLAN.md](EXECUTION_PLAN.md).
