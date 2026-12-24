@@ -6,7 +6,7 @@
 
 **M2.4 merged.** [PR #7](https://github.com/viveksarathe/krikbuzz-live/pull/7) landed at `ac3b20f6266f81ffd68f03afdd68a26df6e6d5da` after independent review of `6a2d2209af5f4d082f0067b53f02603801acd85b` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51528146151). The merged tree matched the reviewed commit.
 
-**M3** continues in /private/tmp/kl-m3 on m3-ordered-replay. QA's harness is in /private/tmp/kl-qa3. Preserve existing worktrees. Check git status and the private PR list. Run the real Redis and PostgreSQL load test, independent review and exact-head CI before merging. Next is M4, including unpredictable delivery generation before enabling predictions.
+**M3** continues in /private/tmp/kl-m3 on m3-ordered-replay. QA's harness is in /private/tmp/kl-qa3. Preserve existing worktrees. Check git status and the private PR list. The first review blocked 7a8f86d on a live stall behind historical replay. Fix 514f38d split the readers and added lost-ack recovery. Check docs/TEST_REPORT.md. Review the documentation-inclusive head and enforce exact-head PR CI before merging. Next is M4, including unpredictable delivery generation before enabling predictions.
 
 Effective session: workspace-write with restricted network and managed approval. The setup profiles are checked in. Native delegation uses inherited model settings and explicit role instructions. This session did not expose a runtime model/effort readback or custom-role selector. QA writes tests separately, implementation owns the match module, and review is read-only by instruction.
 

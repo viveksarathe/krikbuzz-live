@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-24T09:41:28.675Z",
+  "node": "v24.24.0",
+  "url": "ws://127.0.0.1:60856/ws?matchId=demo",
+  "clients": 50,
+  "replicas": 1,
+  "commit": "7a8f86dd90463c5d54fa548e3d8e69702c1e51ad",
+  "transport": "loopback WebSocket, PostgreSQL, Redis",
+  "clock": "same-process Date.now minus pre-commit timestamp",
+  "command": "KRIKBUZZ_LOAD=1 npm run test:integration -- realtime.test.js",
+  "durationMs": 58278,
+  "since": 0,
+  "lastSeq": 30,
+  "balls": 30,
+  "deliveries": 1500,
+  "misses": 0,
+  "duplicates": 0,
+  "failures": 0,
+  "late": 0,
+  "latencyMs": {
+    "p50": 8,
+    "p95": 10,
+    "p99": 16,
+    "max": 17
+  }
+}

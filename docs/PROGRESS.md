@@ -19,8 +19,10 @@ The local delivery service now commits the score, player figures, replay and pen
 
 ## M2.3 merged
 
-PR #6 landed at `36a0c8d51c30bd2ce94ca2ef21fd7ee32c816f08`. The reviewed head `6bdd9542e49504725728ad4c656d951ebd9056fd` matches the merged tree. M2.4 exposes the stored score and share the existing delivery service between the admin route and a standalone clock.
+PR #6 landed at `36a0c8d51c30bd2ce94ca2ef21fd7ee32c816f08`. The reviewed head `6bdd9542e49504725728ad4c656d951ebd9056fd` matches the merged tree. M2.4 exposes the stored score and shares the existing delivery service between the admin route and a standalone clock.
 
 ## M2.4 — simulator and match API
 
 Guests can discover the fixture, read its current score and recover every committed delivery. The simulation process and admin action both call the M2.3 service. Local results are in TEST_REPORT.md and the integration gate is in EXECUTION_PLAN.md.
+
+PR #7 merged at `ac3b20f6266f81ffd68f03afdd68a26df6e6d5da`. The single simulator and REST API now feed the M3 dispatcher and WebSocket hub. See the execution checkpoint for integration status.
