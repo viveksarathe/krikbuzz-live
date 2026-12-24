@@ -8,7 +8,9 @@
 
 **M3 merged.** [PR #8](https://github.com/viveksarathe/krikbuzz-live/pull/8) landed at `0050b75988affb16a2c3325ace38db99dfc97dd1`. Independent review approved `3b1470ee0574783f7f7a5760b0a1fa92fa12fafa`. [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51558409093) passed and the merge tree matched. The [load report](m3-load-fixed.json) records loopback results.
 
-**M4 predictions** starts from that merge in /private/tmp/kl-m4 on m4-predictions. Preserve all existing worktrees. QA tests live in /private/tmp/kl-qa4. Check Git status and the PR list before resuming. Verify the prediction race, scoring, cancellation, live ranks and unpredictable simulator, then review and merge only after exact-head CI. M5 chat follows.
+**M4 merged.** [PR #9](https://github.com/viveksarathe/krikbuzz-live/pull/9) landed at `76c6844e67272c4a471bdc1a416b61fcbe6075e8` after independent review of `5b6b484e3c91d90a3c62161b4a3406e55d502ca3` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51559509894). The merge tree matched.
+
+**M5 chat** starts from that merge on m5-moderated-chat in /private/tmp/kl-m5. Preserve earlier worktrees. QA works in /private/tmp/kl-qa5. Verify genuine Redis and PostgreSQL with local moderation fixtures. Confirm review and exact-head CI before merging. Live provider use requires separate authorization. Next is M6 commentary and grounded Q&A.
 
 Effective session: workspace-write with restricted network and managed approval. The setup profiles are checked in. Native delegation uses inherited model settings and explicit role instructions. This session did not expose a runtime model/effort readback or custom-role selector. QA writes tests separately, implementation owns the match module, and review is read-only by instruction.
 
@@ -25,7 +27,6 @@ Node 24 is pinned by `.nvmrc` and the CI workflow. Use a Node version manager or
 
 | Priority | Depends on | Slice and acceptance |
 |---|---|---|
-| P0 | M2.3, M3 for live leaderboard | **M4 predictions.** One guess per fan per over, first-delivery lock even on an illegal ball, atomic and repeat-safe settlement, documented partial-over decision, correct leaderboard. Test prediction versus delivery races. |
 | P0 | Authentication, match state, Redis | **M5 chat.** Shared limit of five attempts per ten seconds, moderation with 422 for rejected content, and persistence/broadcast only for approved messages. Verify races and multi-instance limits. |
 | P0 | Durable deliveries and provider authorization | **M6 AI.** Async commentary in batches of two with bounded retries. Verify grounded answers with evidence from committed match data. Use explicit local test doubles and distinguish provider-backed evidence. |
 | P0 | Stable APIs and replay | **M7 mobile frontend and verification.** Cover guest and fan journeys, live updates, reconnect, predictions, chat and match Q&A. Introduce JS Playwright smoke coverage with Chromium in CI when browser work starts. Record a walkthrough with actual test and reliability evidence. |

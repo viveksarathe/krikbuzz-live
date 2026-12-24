@@ -30,3 +30,7 @@ PR #7 merged at `ac3b20f6266f81ffd68f03afdd68a26df6e6d5da`. The single simulator
 ## M3 and M4
 
 PR #8 merged the dispatcher and ordered replay into main. M4 adds fan predictions, private prediction history and a public leaderboard. The implementation and tests are on m4-predictions. Use EXECUTION_PLAN.md for integration status.
+
+## M4 merged and M5 chat
+
+PR #9 landed prediction windows and live rankings. M5 introduces a shared Redis sliding window, a configurable Sarvam moderator and a guest-readable chat history. Live provider validation awaits authorization. See the execution checkpoint for current integration status.

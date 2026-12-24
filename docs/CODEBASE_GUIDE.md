@@ -124,3 +124,19 @@ Read `predictionOver` and `cycleId` from the match snapshot. As a fan, submit th
 | tests/unit/predictions.test.js and tests/integration/predictions.test.js | Check scoring boundaries, permissions and transaction races. Updated delivery and simulator tests verify the extra window and ownership. |
 
 Walkthrough prompts: Why lock the match before checking the over? What prevents edits? How do extras change a bucket? Why cancel a partial over? How does rollback protect the leaderboard?
+
+## M5 — follow a chat request
+
+A fan submits text. The API checks the match, reserves one attempt in Redis and asks the moderator. An approval reaches a second match check and a database transaction. A guest can retrieve the same approved message after reconnecting.
+
+| File | What to follow |
+|---|---|
+| app.js and server.js | createApp mounts createChatRouter. The server supplies a shared Redis connection and createModerator. |
+| modules/chat/validation.js and routes.js | parseMessage validates text and pageSchema bounds history requests. The router maps abuse to 422, the limit to 429, and dependency failures to 503. |
+| modules/chat/rate-limit.js | chatAttempt runs one Redis script to expire old entries and count and record new attempts. Each attempt has its own ID, even within one millisecond. |
+| services/sarvam.js | createModerator submits untrusted text as a user message and accepts a single boolean decision. It rejects malformed or incomplete output. |
+| modules/chat/service.js | submitMessage keeps the network call outside the transaction and rechecks the cycle under the match lock. |
+| modules/chat/repository.js | insertMessage writes the public payload and pending outbox row together. readMessages resolves the cursor inside PostgreSQL, preserving microsecond ordering. |
+| tests/unit/chat.test.js, tests/unit/sarvam.test.js and tests/integration/chat.test.js | Check input validation, rate responses, provider parsing, and concurrent requests against real test databases. |
+
+Walkthrough prompts: Why count rejected attempts? Why use Redis time? What happens to a slow approval at rollover? How does a guest recover chat history? Which failures prevent publication?

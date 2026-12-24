@@ -178,3 +178,9 @@ M3 [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/5155840909
 - Node 24.24.0 with isolated PostgreSQL and Redis passed `npm run lint && npm test && npm run test:integration && npm run build` with 119 unit and contract cases and 56 integration cases. The prediction suite checks concurrent guesses, first-wide lock contention, all nine scoring pairs, dense ties, cancellations, cycle isolation, rollback, retry, private history and the leaderboard outbox. No deployment or live provider checks ran.
 
 Review of `1e145e24a194b608dd32bc32fc5f997a801f1523` found a missing successor over when upgrading mid-over from M2.4. A test-only trigger suppressed the preview on ball one. The prediction for over two returned 409 instead of 201. Completing the over now also ensures the next window exists, without replacing an existing one. The regression verifies that the next delivery commits at sequence 7.
+
+## M5 — chat
+
+PR #9 merged at `76c6844e67272c4a471bdc1a416b61fcbe6075e8` after [Foundation checks](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51559509894) passed on `5b6b484e3c91d90a3c62161b4a3406e55d502ca3`. The final local run passed lint, 119 unit and contract tests, 57 integration tests and build.
+
+The first M5 run used an unfinished QA file with an unclosed suite. After closing it, the missing chat route and provider module failed as expected. The completed suite passed `npm run lint && npm test && npm run test:integration && npm run build` with Node 24.24.0, isolated PostgreSQL and Redis via private sockets. 124 unit and contract tests and 66 integration cases passed. The nine chat cases include two Redis connections, concurrent attempts, expiry, disconnected Redis, rejected messages, provider failures, stale cycle and precise paging. Local request fixtures exercise the Sarvam adapter. No live provider call ran. The chat integration suite skips without TEST_REDIS_SOCKET or TEST_REDIS_URL.
