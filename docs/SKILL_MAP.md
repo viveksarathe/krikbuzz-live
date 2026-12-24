@@ -1,6 +1,6 @@
 # Krikbuzz Live skill map
 
-Load only skills needed for the current task, using one copy each. For the 15 identical workflow duplicates, the canonical files are `~/.agents/skills/<name>/SKILL.md`. Keep the existing untracked project copies outside the clean setup worktree. Use the project-specific skills from the original checkout at `../krikbuzz-live/.agents/skills/<name>/SKILL.md` from this worktree. Review those files before use. This setup installs no skills.
+Load only skills needed for the current task, using one copy each. For the 15 identical workflow duplicates, the canonical files are `~/.agents/skills/<name>/SKILL.md`. Keep the existing untracked project copies outside the clean setup worktree. Use the project-specific skills from the original checkout. Resolve its path with `git worktree list` and open `.agents/skills/<name>/SKILL.md` there. Review those files before use. This setup installs no skills.
 
 | Skill | Category and trigger | Safety and ownership |
 |---|---|---|

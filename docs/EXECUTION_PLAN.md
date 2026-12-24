@@ -16,7 +16,7 @@
 
 **M7 merged.** [PR #12](https://github.com/viveksarathe/krikbuzz-live/pull/12) landed at `a908cea8d4bdf4e9bfef36e979771c4a77e5eeb6`. Independent review approved `4f6107c26bd53cb234757f8e26a7bca0234b3a67`. [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51662175555) passed. The merged tree matched. See [DEMO.md](DEMO.md).
 
-**Workflow update.** Use `/private/tmp/kl-policy` on `chore/agent-workflow` or a fresh worktree from private main. Check `git status -sb`, `git rev-parse HEAD`, `git fetch origin main` and `gh pr list --state all --head chore/agent-workflow`. Check the actual head and base before resuming an open PR. Reuse the existing PR. Revalidate review and CI after changes. Preserve all prior worktrees.
+**Workflow update.** The policy branch is based on the M7 merge above. Use `/private/tmp/kl-policy` on `chore/agent-workflow` or a fresh worktree from private main. Check `git status -sb`, `git rev-parse HEAD`, `git fetch origin main` and `gh pr list --state all --head chore/agent-workflow`. Check the actual head and base before resuming an open PR. Reuse the existing PR. Revalidate review and CI after changes. For the exact head, use the PR review record and the Foundation checks run on its pull_request event. Preserve all prior worktrees.
 
 **Next gate.** Live Sarvam validation requires owner authorization for provider access and spending. Deployment and public submission require separate approval. Local tests use fixtures for provider responses. Review available owner instructions before proceeding.
 
