@@ -76,3 +76,18 @@ M2.3 must load the current cycle, innings, over, roster and player eligibility u
 5. `advanceCursor` saves the new sequence. `enqueueBall` stores the same event for later publication. A failure here rolls back every earlier write. Show the deferred-trigger case in delivery.test.js to demonstrate the retry.
 
 Walkthrough questions: Why lock before choosing? Why does a wide lock the over? Where does a free hit survive a restart? How does a tie differ from an unfinished cycle? What happens if the final outbox write fails?
+
+## M2.4 — where a ball comes from and how to read it
+
+Start the API and the separate `npm run dev:sim` command from the README. Watch `lastSeq` in GET /api/matches/demo and then fetch /api/matches/demo/balls?since=1. Stop and restart the timer. Follow the sequence across the restart.
+
+| File | Function and responsibility |
+|---|---|
+| package.json, .env.example, config.js, apps/api/src/simulator.js | dev:sim starts one worker. readConfig validates SIM_INTERVAL_MS, default 2000. The entry point handles shutdown and closes the pool. |
+| modules/match/simulator.js | tryLead obtains a PostgreSQL session lock. runSimulator awaits one delivery and sleeps until the next tick. A missed deadline skips the catch-up burst. A failed tick releases ownership and retries with backoff. |
+| delivery.js and generator.js | commitDelivery hands chooseDelivery a copy of the locked state and its cycle and sequence. The hash picks a repeatable outcome. The scorer checks it against the original lineup and rules. |
+| app.js and modules/match/routes.js | createMatchRouter mounts guest endpoints and runs authenticate then requireRole for the admin action. historyChunks writes one JSON array in pages with stream backpressure. |
+| modules/match/reads.js | readMatches joins the active innings and teams. toSnapshot formats overs and rates. readBalls reads stored payloads after the cursor through a fixed checkpoint. |
+| tests/unit/config.test.js, tests/unit/simulator.test.js, tests/integration/simulator.test.js and match-rest.test.js | Exercise interval validation, free hits and chases, clock and lock failure, HTTP permissions, historical accuracy and concurrent reads. |
+
+Walkthrough prompts: What makes a retry deterministic? Which lock prevents two timers? What serializes an admin with a tick? Why can the last ball and live innings differ? How does a slow reader avoid holding a connection?

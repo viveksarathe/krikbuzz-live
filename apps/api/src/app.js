@@ -1,3 +1,4 @@
+import { createMatchRouter } from './modules/match/routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/routes.js';
@@ -23,6 +24,7 @@ export function createApp({ checkReady, pool, authConfig } = {}) {
     }
   });
 
+  if (pool) app.use('/api/matches', createMatchRouter({ pool, authConfig }));
   if (pool && authConfig) app.use('/api/auth', createAuthRouter({ pool, authConfig }));
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));

@@ -19,3 +19,7 @@ Three native Codex agents ran concurrently against the verified M2.2 base. Archi
 ## M2.3
 
 Codex coordinated native implementation and independent QA in separate worktrees. The implementation used the existing scorer and schema. QA wrote SQL assertions and injected a commit-time failure in a disposable schema. The orchestrator integrated the tests, fixed lint, ran the suites and wrote the walkthrough. No model-provider requests were needed for scoring.
+
+## M2.4
+
+The implementation agent wrote the timer and generator. QA wrote HTTP cases independently in a separate worktree. The root integrated them, added configuration and multi-page coverage and checked real PostgreSQL results. The match uses deterministic local rules. No external model ran during simulation.

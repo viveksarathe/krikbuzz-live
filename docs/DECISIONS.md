@@ -52,3 +52,10 @@
 - The timer and admin action will supply a synchronous delivery chooser. The service selects players and allocates the match sequence under one row lock. This serializes writers per match and keeps the outbox atomic. A stalled chooser would delay both writers.
 - Rotate four seeded specialists and one all-rounder in stable squad order to cover 20 overs. Cancel incomplete final overs provisionally. Prediction settlement belongs to M4. A tie has a completed cycle and a null winner. The next call starts a new cycle and preserves the cursor.
 - Store the pre-commit application timestamp in the event and ball for replay consistency. It is an approximation for latency measurement. Ball publication belongs to M3. Organizer payload and prediction policy details remain provisional.
+
+## M2.4 — standalone simulator and reads
+
+- The standalone simulator holds one PostgreSQL session advisory lock per schema for demo. Its transaction uses that same connection. Losing the session loses leadership. An admin can add a delivery concurrently through the match row lock. A second click creates another delivery.
+- Outcomes derive from the cycle UUID and persistent sequence. This makes retries reproducible and simulation predictable. The demo includes limited extras and dismissals. Prediction fairness and the first-over window need attention in M4.
+- Guest snapshots use one join over current state. REST replay captures an upper sequence and reads immutable pages of 250. This bounds server memory per page while permitting full catch-up. A guest requesting the entire archive pays for the transfer. A gap interrupts the response.
+- No official fixture schema was present. Simulation accepts no supplied outcome. Success returns the committed event directly. Supplementary snapshot fields and empty-body policy are provisional.
