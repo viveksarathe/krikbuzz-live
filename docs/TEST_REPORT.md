@@ -148,3 +148,5 @@ Branch `m2-3-transactional-delivery` against `c864eccb18426280ebd4f14eff840910f4
 ### Exact-head verification
 
 Independent read-only review cleared `b2cef75959a2774d900a77f7c9f3a88b034376b4`. On that head the Docker database stopped accepting connections. The integration harness failed at the initial database query (31 failed, 3 skipped). Docker returned HTTP 500 on container inspection. A new disposable local PostgreSQL cluster listening only on a private Unix socket restored testing. On Node 24.24.0, `npm run lint && npm test && npm run test:integration && npm run build` then passed with 93 unit/contract and 34 integration tests. PR CI remains unverified.
+
+The independent reviewer also cleared `f6dc4207f3928db0849ac68c49e8d931ef2c5d96` after the checkpoint update. The same Node 24.24.0 command passed on that exact commit with 93 unit/contract cases and 34 PostgreSQL cases. The private feature push succeeded. PR creation failed at GitHub repository lookup. No hosted check is counted as passed.
