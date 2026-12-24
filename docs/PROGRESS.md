@@ -9,6 +9,10 @@ Stage 2 M2.1 — match initialization merged into `main` from `4ee05c8` through 
 
 Stage 2 M2.2 — merged through [PR #4](https://github.com/viveksarathe/krikbuzz-live/pull/4) at `eba6dce`. The follow-up accepts a pending free hit restored into an empty over and specifies the persisted flag in the codebase guide. Foundation checks passed for the PR and merged main.
 
-Autonomous setup — isolated development checkout, current policy, role configuration, and read-only pilot documented in [EXECUTION_PLAN.md](EXECUTION_PLAN.md). The current owner stop point is final setup review. M2.3 delivery persistence, match HTTP and worker entry points remain pending.
+Autonomous setup — isolated development checkout, current policy, role configuration, and read-only pilot documented in [EXECUTION_PLAN.md](EXECUTION_PLAN.md). The owner authorized autonomous continuation after PR #5. M2.3 delivery persistence, match HTTP and worker entry points remain pending.
 
 Stage 0 and Stage 1 checks are recorded in the [test report](TEST_REPORT.md). The Stage 1 database tests ran against disposable Docker PostgreSQL. The GitHub repository remains private pending publication approval.
+
+## M2.3 — transactional delivery
+
+The local delivery service now commits the score, player figures, replay and pending ball event atomically. See the [guide](CODEBASE_GUIDE.md) and [test evidence](TEST_REPORT.md). Integration status and the next dependency are in the [checkpoint](EXECUTION_PLAN.md).

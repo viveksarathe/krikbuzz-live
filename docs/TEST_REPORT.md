@@ -135,3 +135,12 @@ Baseline tested on the clean development worktree at `eba6dce`. Node v24.24.0 an
 | Windows/production/browser testing | Pending. Playwright registry metadata was reachable. Browser binaries and E2E tests were not installed or executed. |
 
 The three pilot agents inspected the pinned baseline concurrently and performed no project writes. The root observed a live message acknowledgement and a completed reviewer resuming via follow-up. See [EXECUTION_PLAN.md](EXECUTION_PLAN.md) for sourced findings and next-milestone acceptance tests.
+
+## M2.3 local verification of `9c54da5b11d0e9da487ac8931286aa3db15c02d4`
+
+Branch `m2-3-transactional-delivery` against `c864eccb18426280ebd4f14eff840910f4ade672`. Node 24 via `npx --yes --package=node@24 -c '<command>'`, clean npm install, disposable PostgreSQL 17 Alpine on loopback port 55423, TEST_DATABASE_URL targeting the test-only database. Host initdb failed at shared-memory creation under the sandbox. The separate Docker instance worked.
+
+- `npm run test:integration -- delivery.test.js` first failed because advanceDelivery was missing. All 8 new cases subsequently passed. Lint initially flagged an unsafe throw in finally. The assertion now runs after cleanup.
+- `npm run lint && npm test && npm run test:integration && npm run build` exited 0. 93 unit/contract tests in 5 files and 34 integration tests in 7 files passed. The Vite build completed.
+- PostgreSQL checks include a boundary, wide and single yielding 6/0 at 0.2, restart during a free hit, first-ball locking, two observed blocked writers, deferred outbox failure and retry, all-out, chase, tie, defense, cycle rollover and the 120-legal-ball limit. See tests/integration/delivery.test.js.
+- Hosted CI, timed simulation, REST match reads, dispatch, replay latency and deployment have no M2.3 evidence here.

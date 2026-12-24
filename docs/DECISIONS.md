@@ -46,3 +46,9 @@
 - The owner granted standing authority for bounded milestones, isolated worktrees, native delegation, private feature branches and PRs, and merges after independent review and required CI. The current setup stops at final readiness review. Reserved actions still need explicit approval under AGENTS.md.
 - Use the repository-scoped Codex configuration and three custom roles. For a client without named-role selection, supply the role instructions on spawn. Root and agents share the native session permission ceiling. Use a separate read-only session when enforcing reviewer write isolation.
 - Root enforces the required Foundation check and independent review on the exact head while GitHub protection APIs are unavailable for the private repository's current plan. Owner action is required to enable server-side protection and configure a least-privilege identity. Keep the repo private.
+
+## M2.3 — transaction and transitions
+
+- The timer and admin action will supply a synchronous delivery chooser. The service selects players and allocates the match sequence under one row lock. This serializes writers per match and keeps the outbox atomic. A stalled chooser would delay both writers.
+- Rotate four seeded specialists and one all-rounder in stable squad order to cover 20 overs. Cancel incomplete final overs provisionally. Prediction settlement belongs to M4. A tie has a completed cycle and a null winner. The next call starts a new cycle and preserves the cursor.
+- Store the pre-commit application timestamp in the event and ball for replay consistency. It is an approximation for latency measurement. Ball publication belongs to M3. Organizer payload and prediction policy details remain provisional.
