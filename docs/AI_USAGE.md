@@ -11,3 +11,7 @@ For M2.1, Codex wrote the PostgreSQL initialization, retry, concurrency, rollove
 For M2.2, Codex wrote the scoring unit cases and verified the rules against the repository specification and the cited cricket playing conditions. The scorer has no AI dependency.
 
 During M2.2 review, Codex reproduced the restored free-hit validation failure with a unit test and checked the free-hit and dot-stat conventions against the cited playing conditions and scoring guide.
+
+## Autonomous setup pilot
+
+Three native Codex agents ran concurrently against the verified M2.2 base. Architecture and implementation boundaries, independent static review, and QA coverage were separate read-only tasks. The root checked findings against source, sent a message while the architecture agent was running, and resumed the completed reviewer with a follow-up. The pilot did not implement M2.3 or call Sarvam.
