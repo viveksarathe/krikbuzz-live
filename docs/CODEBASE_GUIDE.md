@@ -91,3 +91,20 @@ Start the API and the separate `npm run dev:sim` command from the README. Watch 
 | tests/unit/config.test.js, tests/unit/simulator.test.js, tests/integration/simulator.test.js and match-rest.test.js | Exercise interval validation, free hits and chases, clock and lock failure, HTTP permissions, historical accuracy and concurrent reads. |
 
 Walkthrough prompts: What makes a retry deterministic? Which lock prevents two timers? What serializes an admin with a tick? Why can the last ball and live innings differ? How does a slow reader avoid holding a connection?
+
+## M3 — from a committed ball to the browser
+
+Run the API, simulator and `npm run dev:outbox` in separate terminals. Connect to `ws://127.0.0.1:3000/ws?matchId=demo&since=0`. Save the last processed ball sequence. Disconnect, wait for deliveries and reconnect with that value. The first replayed ball should be the next sequence.
+
+| File | What to follow |
+|---|---|
+| apps/api/src/outbox.js | The worker opens a pool and Redis publisher. Its shutdown signal stops the loop. |
+| realtime/outbox.js | claim locks due rows and records a lease. dispatchBatch publishes outside that statement and acknowledges only its own token. runDispatcher polls without overlapping batches. |
+| config.js and server.js | APP_ORIGIN sets the frontend origin. The HTTP server shares its port with the hub. A dedicated Redis subscriber keeps subscription mode separate from readiness pings. |
+| realtime/hub.js | attachRealtime validates upgrades, registers match rooms, handles Redis reconnects and checks heartbeats. A ball notification wakes the room. |
+| realtime/replay.js | wake coordinates catch-up. pump separates live clients from historical readers. replayHistory and the live path each share one in-flight page. sendPage checks sequence before sending. send limits socket buffering. A client that falls behind can reconnect from its last applied sequence. |
+| tests/unit/replay.test.js | Controlled database reads exercise arrivals during replay, gap recovery, invalid upgrades and cleanup. |
+| tests/integration/outbox.test.js and realtime.test.js | The first suite tests lease ownership and retries. The second uses actual WebSockets and includes a lost acknowledgment, reconnect, and a 50-client measurement. |
+| package.json, apps/api/package.json, package-lock.json and .github/workflows/ci.yml | The scripts start the worker and load run. The API depends on ws. CI starts a dedicated Redis service for integration tests. |
+
+Walkthrough prompts: Why can a publish repeat? What if Redis loses the last message? Why does a future cursor fail? Where does the hub check slow clients? Which clock measures latency?

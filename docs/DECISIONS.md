@@ -59,3 +59,7 @@
 - Outcomes derive from the cycle UUID and persistent sequence. This makes retries reproducible and simulation predictable. The demo includes limited extras and dismissals. Prediction fairness and the first-over window need attention in M4.
 - Guest snapshots use one join over current state. REST replay captures an upper sequence and reads immutable pages of 250. This bounds server memory per page while permitting full catch-up. A guest requesting the entire archive pays for the transfer. A gap interrupts the response.
 - No official fixture schema was present. Simulation accepts no supplied outcome. Success returns the committed event directly. Supplementary snapshot fields and empty-body policy are provisional.
+
+## M3 — delivery and replay
+
+Redis signals that a match changed. The API reads PostgreSQL for ordered delivery, even for live clients. The extra query protects against duplicate and out-of-order notifications. Periodic reconciliation covers the final missed publish. A shared channel carries match IDs and the hub filters local rooms. Non-ball events use event IDs and require separate history on reconnect. The dispatcher leases batches for 15 seconds and bounds retries at 32 seconds. An ambiguous failure after publish can cause a duplicate notification.

@@ -158,3 +158,13 @@ PR #6 follow-up: independent review cleared `6bdd9542e49504725728ad4c656d951ebd9
 - Fresh Node 24.24.0 install via `npm ci --no-audit --no-fund` succeeded with an ESLint deprecation warning. Tests used an isolated PostgreSQL cluster with a private Unix socket and a random schema per test.
 - The initial list returned 404. The simulator tests initially lacked their modules. A first REST run failed 5 of 7 cases when a query selected the chase target from innings. Teardown also hit a deadlock while concurrent requests were still active. The target belongs to match_cycles. After correcting the join all 7 cases passed. The cadence test initially read undefined. Config now supplies a validated default.
 - With TEST_DATABASE_URL pointing to the disposable test database, `npx --yes --package=node@24 -c 'npm run lint && npm test && npm run test:integration && npm run build'` exited 0. 97 unit and contract cases in 6 files and 43 PostgreSQL integration cases in 9 files passed. Included guest reads, 251 deliveries spanning pages and cycles, admin access, writer overlap, holder loss and restart. Timer unit tests use virtual time. No M3 fan-out latency or deployment result is implied.
+
+## M3 — local realtime checks
+
+PR #7 [Foundation checks](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51528146151) passed for reviewed head `6a2d2209af5f4d082f0067b53f02603801acd85b`. The verified merge is `ac3b20f6266f81ffd68f03afdd68a26df6e6d5da`.
+
+M3 began with missing-module failures for replay and dispatch. The first [loopback run](m3-load.json) passed, but review found a live delivery stall behind blocked history. The new regression failed on the old pump. Separate live and historical reads now pass the gated test. A failed post-publication acknowledgment leaves a lease. A fresh pool reclaims the row after simulated expiry and the guest sees each ball once.
+
+At `514f38d28a25c11b0e6ee8442beb01063a684447` Node 24.24.0 passed lint, 103 unit and contract tests, 49 integration tests and the production web build. Run `npm run lint && npm test && npm run test:integration && npm run build` with isolated TEST_DATABASE_URL and TEST_REDIS_SOCKET. The load harness uses real local WebSockets, Redis and PostgreSQL. Its latency includes the pre-commit timestamp and uses the same clock at both ends. Production and multi-replica performance remain unmeasured.
+
+[After the fix](m3-load-fixed.json), `npm run test:load` passed all three tests. 50 clients received 1500 frames from 30 balls over 58334 ms. Misses 0, duplicates 0, failures 0, late frames 0. Latency in ms was p50 7, p95 28, p99 47, maximum 47. One loopback replica with the test driver issuing the deliveries directly.

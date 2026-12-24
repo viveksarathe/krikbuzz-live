@@ -7,6 +7,7 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:outbox": "node --env-file-if-exists=.env apps/api/src/outbox.js",
     "dev:sim": "node --env-file-if-exists=.env apps/api/src/simulator.js",
     "dev:api": "npm run dev --workspace=@krikbuzz/api",
     "dev:web": "npm run dev --workspace=@krikbuzz/web",
@@ -15,6 +16,7 @@
     "db:seed": "node --env-file-if-exists=.env database/seeds/demo.js",
     "db:seed:admin": "node --env-file-if-exists=.env database/seeds/admin.js",
     "test": "vitest run tests/unit tests/contract",
+    "test:load": "KRIKBUZZ_LOAD=1 vitest run tests/integration/realtime.test.js",
     "test:integration": "vitest run --dir tests/integration",
     "test:contract": "vitest run tests/contract",
     "build": "npm run build --workspace=@krikbuzz/web",

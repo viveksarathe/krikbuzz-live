@@ -4,7 +4,9 @@
 
 **M2.3 merged.** [PR #6](https://github.com/viveksarathe/krikbuzz-live/pull/6) merged the independently approved head `6bdd9542e49504725728ad4c656d951ebd9056fd` into main at `36a0c8d51c30bd2ce94ca2ef21fd7ee32c816f08`. [Foundation checks](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51525469349) passed. The fetched merge tree matches the proposed head. Private GitHub access is restored. Keep all earlier worktrees and untracked skills intact.
 
-**M2.4 simulator and REST** is on `m2-4-simulator-rest` in `/private/tmp/kl-m24`. Check its exact head and open PRs before resuming. Run the Node 24 gates and confirm independent review and Foundation checks on the private PR. After the merge, record the SHA and CI link, then start M3 outbox dispatch and WebSocket replay on updated main. Preserve earlier worktrees, including /private/tmp/kl-qa24.
+**M2.4 merged.** [PR #7](https://github.com/viveksarathe/krikbuzz-live/pull/7) landed at `ac3b20f6266f81ffd68f03afdd68a26df6e6d5da` after independent review of `6a2d2209af5f4d082f0067b53f02603801acd85b` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51528146151). The merged tree matched the reviewed commit.
+
+**M3** continues in /private/tmp/kl-m3 on m3-ordered-replay. QA's harness is in /private/tmp/kl-qa3. Preserve existing worktrees. Check git status and the private PR list. The first review blocked 7a8f86d on a live stall behind historical replay. Fix 514f38d split the readers and added lost-ack recovery. Check docs/TEST_REPORT.md. Review the documentation-inclusive head and enforce exact-head PR CI before merging. Next is M4, including unpredictable delivery generation before enabling predictions.
 
 Effective session: workspace-write with restricted network and managed approval. The setup profiles are checked in. Native delegation uses inherited model settings and explicit role instructions. This session did not expose a runtime model/effort readback or custom-role selector. QA writes tests separately, implementation owns the match module, and review is read-only by instruction.
 
@@ -21,7 +23,6 @@ Node 24 is pinned by `.nvmrc` and the CI workflow. Use a Node version manager or
 
 | Priority | Depends on | Slice and acceptance |
 |---|---|---|
-| P0 | M2.3 | **M2.4 simulator and REST.** Reuse the transactional path for the timed simulator and admin simulation. Verify guest reads, roles, persisted score and delivery contracts, and restart without duplicate writers. Resolve contract ambiguity from the official brief. |
 | P0 | M2.3, match reads | **M3 outbox dispatch and replay.** Publish only committed events, retry safely, dedupe, and recover gaps in sequence across reconnect and process restart. Exercise at least 50 clients and record measured delivery latency and failure results against the locked contract. |
 | P0 | M2.3, M3 for live leaderboard | **M4 predictions.** One guess per fan per over, first-delivery lock even on an illegal ball, atomic and repeat-safe settlement, documented partial-over decision, correct leaderboard. Test prediction versus delivery races. |
 | P0 | Authentication, match state, Redis | **M5 chat.** Shared limit of five attempts per ten seconds, moderation with 422 for rejected content, and persistence/broadcast only for approved messages. Verify races and multi-instance limits. |

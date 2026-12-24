@@ -69,3 +69,9 @@ curl 'http://127.0.0.1:3000/api/matches/demo/balls?since=1'
 The list wraps summaries in `matches`. The single-match endpoint returns a summary directly. A scheduled match has a null score. Save `lastSeq` and pass it as `since` to read every subsequent committed event in ascending order. The default is zero. A cursor at or above the current sequence returns an empty array. For a chase, the live snapshot can already show the second innings while the last delivery describes the end of the first.
 
 An admin can POST an empty JSON object with a Bearer token to `/api/matches/demo/simulate` for one extra delivery. The response is the committed event. Fans receive 403 and guests receive 401. The server chooses the outcome. No external cricket service is used.
+
+## Live delivery and recovery
+
+Run `npm run dev:outbox` in another terminal with the API and simulator. The dispatcher publishes committed events through Redis. Guests can connect to `/ws?matchId=demo&since=0` and resume from the last applied sequence. The server sends ordered balls, then `sync_complete`, then live updates. A future cursor produces a resync error. The API can reconcile from PostgreSQL while Redis is unavailable, with readiness degraded.
+
+For the local load check, set TEST_DATABASE_URL to the isolated test database and TEST_REDIS_URL or TEST_REDIS_SOCKET to a dedicated test Redis. Run `npm run test:load`. Set KRIKBUZZ_COMMIT to the tested SHA and KRIKBUZZ_REPORT to a new JSON file path to save the measurements. See [the guide](docs/CODEBASE_GUIDE.md) for the walkthrough.

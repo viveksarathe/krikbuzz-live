@@ -23,3 +23,7 @@ Codex coordinated native implementation and independent QA in separate worktrees
 ## M2.4
 
 The implementation agent wrote the timer and generator. QA wrote HTTP cases independently in a separate worktree. The root integrated them, added configuration and multi-page coverage and checked real PostgreSQL results. The match uses deterministic local rules. No external model ran during simulation.
+
+## M3
+
+The implementation agent wrote the hub and replay tests. QA built a separate WebSocket harness. The independent reviewer found a live delivery delay during historical replay and a gap in crash coverage. The root integrated the dispatcher, added the fault case and ran PostgreSQL and Redis checks. No external AI service was used.
