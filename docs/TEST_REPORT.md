@@ -144,3 +144,7 @@ Branch `m2-3-transactional-delivery` against `c864eccb18426280ebd4f14eff840910f4
 - `npm run lint && npm test && npm run test:integration && npm run build` exited 0. 93 unit/contract tests in 5 files and 34 integration tests in 7 files passed. The Vite build completed.
 - PostgreSQL checks include a boundary, wide and single yielding 6/0 at 0.2, restart during a free hit, first-ball locking, two observed blocked writers, deferred outbox failure and retry, all-out, chase, tie, defense, cycle rollover and the 120-legal-ball limit. See tests/integration/delivery.test.js.
 - Hosted CI, timed simulation, REST match reads, dispatch, replay latency and deployment have no M2.3 evidence here.
+
+### Exact-head verification
+
+Independent read-only review cleared `b2cef75959a2774d900a77f7c9f3a88b034376b4`. On that head the Docker database stopped accepting connections. The integration harness failed at the initial database query (31 failed, 3 skipped). Docker returned HTTP 500 on container inspection. A new disposable local PostgreSQL cluster listening only on a private Unix socket restored testing. On Node 24.24.0, `npm run lint && npm test && npm run test:integration && npm run build` then passed with 93 unit/contract and 34 integration tests. PR CI remains unverified.
