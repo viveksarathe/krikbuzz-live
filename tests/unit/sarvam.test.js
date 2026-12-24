@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createModerator } from '../../apps/api/src/services/sarvam.js';
+import { createModerator, createPlanner, createGenerator } from '../../apps/api/src/services/sarvam.js';
 
 const config = { AI_MODE: 'sarvam', SARVAM_MODEL: 'sarvam-105b-conversations', SARVAM_API_KEY: 'test-only' };
 const reply = content => Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] });
@@ -36,4 +36,17 @@ it('fails closed for disabled or missing configuration and provider errors', asy
   }
   request.mockRejectedValueOnce(new Error('secret detail'));
   await expect(createModerator(config, request)('hello')).rejects.toThrow(/^Moderation unavailable$/);
+});
+
+it('requests plans and commentary styles as JSON without accepting model-generated facts', async () => {
+  const request = vi.fn().mockResolvedValueOnce(reply('{"tool":"getMatchState"}'))
+    .mockResolvedValueOnce(reply('{"lines":[{"seq":1,"templateId":"score"}]}'));
+  const plan = createPlanner(config, request);
+  const generate = createGenerator(config, request);
+  expect(await plan('Score?', { asOfSeq: 1 })).toEqual({ tool: 'getMatchState' });
+  expect(await generate([{ seq: 1 }])).toEqual([{ seq: 1, templateId: 'score' }]);
+  expect(JSON.parse(request.mock.calls[0][1].body).messages[1]).toEqual({
+    role: 'user', content: JSON.stringify({ question: 'Score?', context: { asOfSeq: 1 } }),
+  });
+  expect(JSON.parse(request.mock.calls[1][1].body).messages[1].content).toBe('[{"seq":1}]');
 });

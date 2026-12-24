@@ -76,3 +76,10 @@ Redis signals that a match changed. The API reads PostgreSQL for ordered deliver
 - Keep the model call outside the match transaction. Use a three-second limit, one request per admitted attempt and strict JSON validation. Only a true decision can persist. Verify the cycle again under lock after the provider returns. A delayed decision cannot cross a rollover.
 - History is match-wide, newest first. A message UUID anchors the next page. PostgreSQL compares timestamps and IDs without reducing timestamp precision. The provisional default is 30 messages.
 - The adapter uses the [Sarvam Chat Completions API](https://docs.sarvam.ai/api/token-factory/chat-completions). Default example model sarvam-105b-conversations, V2 endpoint, JSON mode. The account quota, model access, price and real moderation accuracy remain unverified.
+
+## M6 — evidence and commentary
+
+- Treat each committed ball without a commentary row as a durable request. A BullMQ scheduler checks for pending work each second. One worker slot processes batches of at most two from the same innings. A lone ball waits up to 2.5 seconds plus scheduling delay unless it finishes the innings. The pending query can become expensive over a long archive. A failed batch uses a shared cooldown and remains recoverable.
+- The provider selects a style per sequence. The server renders the facts and commits each line with a notification. The primary key prevents duplicate lines. An unavailable provider leaves the ball pending.
+- Pin public roster, cycle and sequence before planning. The plan selects a bounded calculation, and the server constructs the answer. Refuse missing or unsupported evidence. The 320-ball cap follows the simulator's two-extra limit over 40 overs. A larger imported cycle needs a separate query policy.
+- The current Ask limit is ten valid requests per fan per minute. Provider access and quota remain open. The model may misunderstand intent even when the calculation is correct.

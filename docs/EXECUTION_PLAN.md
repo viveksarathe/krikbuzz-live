@@ -10,7 +10,9 @@
 
 **M4 merged.** [PR #9](https://github.com/viveksarathe/krikbuzz-live/pull/9) landed at `76c6844e67272c4a471bdc1a416b61fcbe6075e8` after independent review of `5b6b484e3c91d90a3c62161b4a3406e55d502ca3` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51559509894). The merge tree matched.
 
-**M5 chat** starts from that merge on m5-moderated-chat in /private/tmp/kl-m5. Preserve earlier worktrees. QA works in /private/tmp/kl-qa5. PR #10 is open. The first PR run failed on simulator restart timing. A test fix waits for observable advisory lock release. Verify genuine Redis and PostgreSQL with local moderation fixtures. Confirm review and exact-head CI before merging. Live provider use requires separate authorization. Next is M6 commentary and grounded Q&A.
+**M5 merged.** [PR #10](https://github.com/viveksarathe/krikbuzz-live/pull/10) landed at `92b9771a4686c560278b65f87389b092990d0896` after independent review of `a9925aa76d90108a6e47a83d4a8d7d802aa8fa39` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51560841193). The tree matched. Live moderation remains unverified.
+
+**M6** is in /private/tmp/kl-m6 on m6-grounded-ai. QA works in /private/tmp/kl-qa6. Preserve existing worktrees. Implement and test grounded questions and asynchronous commentary, then review the exact head and verify PR CI. No paid provider calls. Next is M7 frontend and walkthrough.
 
 Effective session: workspace-write with restricted network and managed approval. The setup profiles are checked in. Native delegation uses inherited model settings and explicit role instructions. This session did not expose a runtime model/effort readback or custom-role selector. QA writes tests separately, implementation owns the match module, and review is read-only by instruction.
 
@@ -27,7 +29,6 @@ Node 24 is pinned by `.nvmrc` and the CI workflow. Use a Node version manager or
 
 | Priority | Depends on | Slice and acceptance |
 |---|---|---|
-| P0 | Authentication, match state, Redis | **M5 chat.** Shared limit of five attempts per ten seconds, moderation with 422 for rejected content, and persistence/broadcast only for approved messages. Verify races and multi-instance limits. |
 | P0 | Durable deliveries and provider authorization | **M6 AI.** Async commentary in batches of two with bounded retries. Verify grounded answers with evidence from committed match data. Use explicit local test doubles and distinguish provider-backed evidence. |
 | P0 | Stable APIs and replay | **M7 mobile frontend and verification.** Cover guest and fan journeys, live updates, reconnect, predictions, chat and match Q&A. Introduce JS Playwright smoke coverage with Chromium in CI when browser work starts. Record a walkthrough with actual test and reliability evidence. |
 | Later | Core passes, owner approval where applicable | **G1/G2 and release.** Two-replica behavior, exactly three grounded highlights, deployment and public submission only after explicit authorization. Preserve Docker/EC2 and the locked stack. |

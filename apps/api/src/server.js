@@ -1,5 +1,5 @@
 import Redis from 'ioredis';
-import { createModerator } from './services/sarvam.js';
+import { createModerator, createPlanner } from './services/sarvam.js';
 import { attachRealtime } from './realtime/hub.js';
 import { createApp } from './app.js';
 import { readAuthConfig, readConfig } from './config.js';
@@ -20,6 +20,7 @@ const app = createApp({
   authConfig,
   redis,
   moderate: createModerator(process.env),
+  planQuestion: createPlanner(process.env),
   checkReady: async () => {
     if (!redis || redis.status !== 'ready' || !hub.ready()) return false;
     const [, pong] = await Promise.all([pool.query('SELECT 1'), redis.ping()]);
