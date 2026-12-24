@@ -24,7 +24,13 @@ async function complete(config, request, system, content, max_tokens) {
       messages: [{ role: 'system', content: system }, { role: 'user', content }],
     }),
   });
-  if (!response.ok) throw new Error('Provider error');
+  if (!response.ok) {
+    const header = response.headers.get('Retry-After');
+    const retryAfterMs = /^[0-9]+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
+    throw Object.assign(new Error('Provider error'), {
+      status: response.status, retryAfterMs: Number.isSafeInteger(retryAfterMs) && retryAfterMs > 0 ? retryAfterMs : 0,
+    });
+  }
   const { choices } = await response.json();
   if (choices.length !== 1 || choices[0].finish_reason !== 'stop') throw new Error('Incomplete response');
   return JSON.parse(choices[0].message.content);

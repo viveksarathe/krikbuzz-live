@@ -155,3 +155,5 @@ Walkthrough prompts: Why count rejected attempts? Why use Redis time? What happe
 | tests/unit/ask.test.js, sarvam.test.js and tests/integration/ask.test.js, commentary.test.js | Fixtures test planning and styles without provider traffic. The integration suite also exercises real queue retry and database recovery. |
 
 Walkthrough prompts: Where is the checkpoint captured? What prevents arbitrary SQL? How does a tied score appear? Why can scoring continue during a provider delay? How do late lines survive a reconnect?
+
+The M6 retry path starts in `services/sarvam.js` where complete preserves HTTP status and Retry-After. In `commentary/worker.js`, recordFailure increments the persistent counter in `database/migrations/0002_commentary_attempts.sql`. Both nextBatch and pending skip exhausted or deferred deliveries. The queue-wide Redis pause handles credential rejection and rate limits. The migration runner's integration test verifies both migrations.

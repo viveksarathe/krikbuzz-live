@@ -33,11 +33,11 @@ describe('migration runner', () => {
     const results = await Promise.all([database.runScript(migrate), database.runScript(migrate)]);
     for (const result of results) expect(result.code, result.output).toBe(0);
     await applyMigration();
-    const { rows } = await database.pool.query('SELECT filename FROM schema_migrations');
-    expect(rows).toEqual([{ filename: '0001_initial_schema.sql' }]);
+    const { rows } = await database.pool.query('SELECT filename FROM schema_migrations ORDER BY filename');
+    expect(rows).toEqual([{ filename: '0001_initial_schema.sql' }, { filename: '0002_commentary_attempts.sql' }]);
     const tables = await database.pool.query('SELECT tablename FROM pg_tables WHERE schemaname = current_schema()');
     expect(tables.rows.map(row => row.tablename).sort()).toEqual([
-      'ball_commentary', 'balls', 'chat_messages', 'innings', 'innings_summaries', 'match_cycles',
+      'ball_commentary', 'balls', 'chat_messages', 'commentary_attempts', 'innings', 'innings_summaries', 'match_cycles',
       'matches', 'outbox_events', 'overs', 'player_stats', 'players', 'predictions', 'schema_migrations', 'teams', 'users',
     ]);
   }, 12000);

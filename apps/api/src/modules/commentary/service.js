@@ -18,14 +18,16 @@ function render(ball, templateId) {
   return result + '.';
 }
 
-async function pending(pool, { matchId, cycleId }) {
+export async function pending(pool, { matchId, cycleId }) {
   const { rows } = await pool.query(`
     SELECT b.event_payload AS ball, batter.name AS batter, bowler.name AS bowler,
       b.committed_at <= clock_timestamp() - interval '2500 milliseconds' AS due
     FROM balls b JOIN players batter ON batter.id = b.batter_id
     JOIN players bowler ON bowler.id = b.bowler_id
     LEFT JOIN ball_commentary c ON c.match_id = b.match_id AND c.seq = b.seq
+    LEFT JOIN commentary_attempts a ON a.match_id = b.match_id AND a.seq = b.seq
     WHERE b.match_id = $1 AND b.cycle_id = $2 AND c.seq IS NULL
+      AND (a.seq IS NULL OR (a.attempts < 3 AND a.retry_at <= now()))
     ORDER BY b.seq LIMIT 2`, [matchId, cycleId]);
   if (!rows.length) return [];
   const first = rows[0];
@@ -48,7 +50,7 @@ async function save(client, ball, text, model) {
 }
 
 export async function processBatch(pool, generate, scope) {
-  const facts = await pending(pool, scope);
+  const facts = scope.facts ?? await pending(pool, scope);
   if (!facts.length) return 0;
   const lines = response.parse(await generate(structuredClone(facts)));
   if (lines.length !== facts.length || facts.some(ball => !lines.some(line => line.seq === ball.seq))) {

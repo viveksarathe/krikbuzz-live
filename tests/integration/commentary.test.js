@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../../apps/api/src/app.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createGenerator } from '../../apps/api/src/services/sarvam.js';
 import { startCommentary } from '../../apps/api/src/modules/commentary/worker.js';
 import { processBatch } from '../../apps/api/src/modules/commentary/service.js';
 import { advanceDelivery, initializeMatch } from '../../apps/api/src/modules/match/service.js';
@@ -138,3 +139,43 @@ it.skipIf(!redis)('recovers a backlog on worker startup and retries a failed bat
     await worker.close();
   }
 }, 15000);
+
+it.skipIf(!redis).each([401, 429])('respects a provider %i without immediately requesting the same batch', async status => {
+  await play();
+  await play();
+  const request = vi.fn(async () => new Response('', { status, headers: { 'Retry-After': '120' } }));
+  const adapter = createGenerator({ AI_MODE: 'sarvam', SARVAM_API_KEY: 'test-only', SARVAM_MODEL: 'test' }, request);
+  const worker = await startCommentary(database.pool, adapter, {
+    redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
+  });
+  try {
+    await expect.poll(() => request.mock.calls.length, { timeout: 5000 }).toBe(1);
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    expect(request).toHaveBeenCalledTimes(1);
+    expect((await database.pool.query('SELECT seq FROM ball_commentary')).rows).toEqual([]);
+  } finally {
+    await worker.close();
+  }
+}, 10000);
+
+it.skipIf(!redis)('bounds retries across scheduler jobs and moves on to later balls', async () => {
+  for (let i = 0; i < 4; i++) await play();
+  generate.mockImplementation(async facts => {
+    if (facts[0].seq === 1) throw new Error('Permanently malformed batch');
+    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+  });
+  const worker = await startCommentary(database.pool, generate, {
+    redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
+  });
+  try {
+    await expect.poll(async () => (await database.pool.query(
+      'SELECT seq, attempts FROM commentary_attempts ORDER BY seq')).rows, { timeout: 12000 })
+      .toEqual([{ seq: '1', attempts: 3 }, { seq: '2', attempts: 3 }]);
+    expect((await database.pool.query('SELECT seq FROM ball_commentary ORDER BY seq')).rows)
+      .toEqual([{ seq: '3' }, { seq: '4' }]);
+    expect(generate.mock.calls.filter(([facts]) => facts[0].seq === 1)).toHaveLength(3);
+    expect(await batch()).toBe(0);
+  } finally {
+    await worker.close();
+  }
+}, 18000);

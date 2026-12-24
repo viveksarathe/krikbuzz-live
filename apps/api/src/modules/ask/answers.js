@@ -52,7 +52,7 @@ function stats(plan, context, balls) {
     groups.get(key).push(ball);
   }
   const rows = [...groups].map(([key, entries]) => ({
-    metric, innings: entries[0].innings, overFrom, overTo: overTo ?? latest,
+    metric, innings: entries[0].innings, overFrom, overTo: acrossInnings ? entries.at(-1).over : overTo ?? latest,
     ...(role ? { playerId: key, name: names.get(key) } : {}),
     ...(groupBy === 'over' ? { over: key } : {}),
     value: valueFor(metric, entries), sourceSeqs: entries.map(ball => ball.seq),
@@ -64,12 +64,12 @@ function stats(plan, context, balls) {
   const selected = rows.filter((row, index) => index < limit || row.value === cutoff);
   const evidence = selected.slice(0, 10);
   const summary = evidence.map(row => {
-    const subject = row.name ?? (row.over ? 'Over ' + row.over : acrossInnings ? 'Innings ' + row.innings : 'Total');
+    const subject = row.name ?? (row.over ? 'Over ' + row.over : acrossInnings ? `Innings ${row.innings}, overs ${row.overFrom}–${row.overTo}` : 'Total');
     return `${subject} — ${row.value} ${labels[metric]}`;
   }).join(', ');
-  const truncated = selected.length > evidence.length ? ' More players share the last listed value.' : '';
-  const scope = acrossInnings ? 'Recorded innings' : `Innings ${innings}`;
-  return answered(`${scope}, overs ${overFrom}–${overTo ?? latest}. ${summary}.${truncated}`, evidence);
+  const truncated = selected.length > evidence.length ? ' More entries share the last listed value.' : '';
+  const scope = acrossInnings ? 'Recorded innings' : `Innings ${innings}, overs ${overFrom}–${overTo ?? latest}`;
+  return answered(`${scope}. ${summary}.${truncated}`, evidence);
 }
 
 function deliveries(plan, context, balls) {

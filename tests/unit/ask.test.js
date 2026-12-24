@@ -57,3 +57,10 @@ it('groups recorded totals across innings and keeps an explicit delivery range a
   const latest = answerPlan({ tool: 'getDeliveries', fromSeq: 3, toSeq: 4, limit: 2 }, pinned, history);
   expect(latest.evidence.map(row => row.seq)).toEqual([3, 4]);
 });
+
+it('reports the actual span for each innings when a chase ends early', () => {
+  const history = [{ ...balls[0], over: 20 }, { ...balls[1], innings: 2, over: 2 }];
+  const totals = answerPlan({ ...top, metric: 'total_runs', groupBy: 'innings', limit: 2 }, context, history);
+  expect(totals.evidence).toMatchObject([{ innings: 1, overTo: 20 }, { innings: 2, overTo: 2 }]);
+  expect(totals.answer).toContain('Innings 2, overs 1–2');
+});
