@@ -65,7 +65,7 @@ export function attachRealtime(server, { pool, subscriber, origin, reconcileMs =
     if (!room || payload?.matchId !== room.matchId || !eventId) return;
     if (type === 'ball' && payload.type === 'ball' && Number.isSafeInteger(payload.seq) && payload.seq > 0) {
       wake(room);
-    } else if (type === 'chat' || type === 'leaderboard') {
+    } else if (type === 'chat' || type === 'leaderboard' || type === 'commentary') {
       const frame = JSON.stringify({ ...payload, type, eventId });
       for (const client of room.clients) send(client, frame);
     }

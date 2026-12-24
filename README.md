@@ -87,3 +87,7 @@ GET `/api/matches/demo/predictions/me` returns the current fan's own guesses. GE
 A fan can POST `{text}` to `/api/matches/demo/chat`. A live match, Redis and configured moderation are required. The default disabled mode rejects writes with 503. To enable the provider after confirming authorization, configure AI_MODE=sarvam and supply the model and key privately on the server. See [Sarvam's API reference](https://docs.sarvam.ai/api/token-factory/chat-completions).
 
 The sixth attempt in ten seconds returns 429 with Retry-After. Moderation rejection returns 422. GET `/api/matches/demo/chat?limit=30` returns approved messages newest first. Pass `nextBefore` as `before` for older messages. Set TEST_REDIS_URL or TEST_REDIS_SOCKET to a disposable Redis for chat integration checks.
+
+## Ask and commentary
+
+Authenticated fans can POST `{question}` to `/api/matches/demo/ask`. A successful response includes `answer`, `status`, `asOfSeq`, `cycleId` and `evidence`. Unsupported queries return empty evidence. With a configured and authorized provider, start `npm run dev:ai` separately to process pending commentary. Guests can retrieve lines from `/api/matches/demo/commentary?since=0` and follow `nextSince` when present. Live updates reference `ballSeq`. The default provider mode is disabled.

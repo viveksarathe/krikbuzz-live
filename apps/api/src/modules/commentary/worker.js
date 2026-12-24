@@ -1,0 +1,74 @@
+import { Queue, Worker } from 'bullmq';
+import Redis from 'ioredis';
+import { pending, processBatch } from './service.js';
+
+// A committed ball with no commentary is the durable request. Redis can be rebuilt
+// from this query after a process restart or an empty queue.
+async function nextBatch(pool) {
+  const { rows: [pending] } = await pool.query(`
+    SELECT b.match_id AS "matchId", b.cycle_id AS "cycleId"
+    FROM balls b LEFT JOIN ball_commentary c ON c.match_id = b.match_id AND c.seq = b.seq
+    LEFT JOIN commentary_attempts a ON a.match_id = b.match_id AND a.seq = b.seq
+    WHERE c.seq IS NULL AND (a.seq IS NULL OR (a.attempts < 3 AND a.retry_at <= now()))
+    ORDER BY b.match_id, b.seq LIMIT 1`);
+  return pending;
+}
+
+async function recordFailure(pool, scope, facts) {
+  // Count attempts per delivery, independent of the scheduler's job identity.
+  await pool.query(`
+    INSERT INTO commentary_attempts (match_id, seq, attempts, retry_at)
+    SELECT $1, seq, 1, now() + interval '1 second' FROM unnest($2::bigint[]) AS seq
+    ON CONFLICT (match_id, seq) DO UPDATE SET
+      attempts = LEAST(3, commentary_attempts.attempts + 1),
+      retry_at = now() + interval '2 seconds'`, [scope.matchId, facts.map(ball => ball.seq)]);
+}
+
+export async function startCommentary(pool, generate, { redis, model, queueName = 'krikbuzz-commentary' }) {
+  const connection = new Redis(redis, { maxRetriesPerRequest: null });
+  const queue = new Queue(queueName, { connection });
+  const cooldownKey = queueName + ':provider-cooldown';
+  const report = () => console.error('Commentary queue unavailable');
+  queue.on('error', report);
+  let worker;
+  async function close() {
+    await worker?.close();
+    await queue.close();
+    connection.disconnect();
+  }
+  try {
+    await queue.setGlobalConcurrency(1);
+    await queue.upsertJobScheduler('scan', { every: 1000 }, {
+      name: 'commentary',
+      opts: {
+        removeOnComplete: true, removeOnFail: { count: 20 },
+      },
+    });
+    worker = new Worker(queueName, async () => {
+      if (await connection.exists(cooldownKey)) return 0;
+      const scope = await nextBatch(pool);
+      if (!scope) return 0;
+      const facts = await pending(pool, scope);
+      if (!facts.length) return 0;
+      try {
+        return await processBatch(pool, generate, { ...scope, facts, model });
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+          await connection.set(cooldownKey, 'authorization-required');
+        } else if (error.status === 429 || error.retryAfterMs) {
+          await connection.set(cooldownKey, 'rate-limited', 'PX', error.retryAfterMs || 60000);
+        } else {
+          await recordFailure(pool, scope, facts);
+        }
+        throw new Error('Commentary batch failed');
+      }
+    }, { connection });
+    worker.on('error', report);
+    worker.on('failed', () => console.error('Commentary batch failed'));
+    await worker.waitUntilReady();
+    return { close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}

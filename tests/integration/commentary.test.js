@@ -1,0 +1,181 @@
+import request from 'supertest';
+import { createApp } from '../../apps/api/src/app.js';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createGenerator } from '../../apps/api/src/services/sarvam.js';
+import { startCommentary } from '../../apps/api/src/modules/commentary/worker.js';
+import { processBatch } from '../../apps/api/src/modules/commentary/service.js';
+import { advanceDelivery, initializeMatch } from '../../apps/api/src/modules/match/service.js';
+import { createTestSchema } from './helpers/postgres.js';
+
+let database;
+let scope;
+let generate;
+
+beforeEach(async () => {
+  database = await createTestSchema();
+  for (const file of ['apps/api/src/db/migrate.js', 'database/seeds/demo.js']) {
+    const result = await database.runScript(file);
+    expect(result.code, result.output).toBe(0);
+  }
+  const { cycleId } = await initializeMatch(database.pool, 'demo');
+  scope = { matchId: 'demo', cycleId };
+  generate = vi.fn(async facts => facts.map(({ seq }) => ({ seq, templateId: 'brief' })));
+});
+
+afterEach(async () => { await database?.close(); });
+
+function play(changes = {}, wicket = false) {
+  return advanceDelivery(database.pool, 'demo', ({ innings: { strikerId, nonStrikerId, bowlerId } }) => ({
+    batterId: strikerId, nonStrikerId, bowlerId, batRuns: 0, extraRuns: 0, extraType: 'none',
+    ...(wicket ? { wicket: { type: 'bowled', batterId: strikerId } } : {}), ...changes,
+  }));
+}
+
+function batch() {
+  return processBatch(database.pool, generate, scope);
+}
+
+it('persists two grounded commentary lines exactly once and emits durable notifications', async () => {
+  await play({ batRuns: 4, boundary: 4 });
+  await play({ extraType: 'wide', extraRuns: 1 });
+  expect(await batch()).toBe(2);
+  expect(await batch()).toBe(0);
+  expect(generate).toHaveBeenCalledTimes(1);
+  expect(generate.mock.calls[0][0].map(fact => fact.seq)).toEqual([1, 2]);
+  const { rows } = await database.pool.query('SELECT * FROM ball_commentary ORDER BY seq');
+  expect(rows).toMatchObject([{ seq: '1', source: 'ai', text: expect.any(String) },
+    { seq: '2', source: 'ai', text: expect.any(String) }]);
+  expect(rows[0].text).toContain('4');
+  expect(rows[1].text).toContain('1');
+  const events = await database.pool.query("SELECT payload FROM outbox_events WHERE event_type = 'commentary'");
+  expect(events.rows).toHaveLength(2);
+  const app = createApp({ pool: database.pool });
+  const path = '/api/matches/demo/commentary';
+  const { body } = await request(app).get(path + '?since=0').expect(200);
+  expect(body.commentary).toEqual(rows.map(row => ({
+    ...scope, ballSeq: Number(row.seq), text: row.text, source: 'ai', model: row.model,
+  })));
+  expect(events.rows.map(row => row.payload)).toEqual(expect.arrayContaining(body.commentary));
+  await request(app).get(path + '?since=1').expect(200, { commentary: [body.commentary[1]] });
+});
+
+it('waits for a partner until a lone pending delivery reaches the timeout', async () => {
+  await play();
+  expect(await batch()).toBe(0);
+  expect(generate).not.toHaveBeenCalled();
+  await database.pool.query("UPDATE balls SET committed_at = clock_timestamp() - interval '2500 milliseconds'");
+  expect(await batch()).toBe(1);
+  expect(generate).toHaveBeenCalledTimes(1);
+});
+
+it('flushes an odd innings tail immediately without combining it with the chase', async () => {
+  await play({ batRuns: 2 });
+  for (let i = 0; i < 10; i++) await play({}, true);
+  for (let i = 0; i < 5; i++) expect(await batch()).toBe(2);
+  await play();
+  expect(await batch()).toBe(1);
+  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 11, innings: 1, inningsCompleted: true }]);
+  await play();
+  expect(await batch()).toBe(2);
+  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 12, innings: 2 }, { seq: 13, innings: 2 }]);
+});
+
+it('rejects incomplete, repeated or invented provider outputs before writing and can retry safely', async () => {
+  await play();
+  await play();
+  const first = { seq: 1, templateId: 'brief' };
+  const second = { seq: 2, templateId: 'brief' };
+  for (const answer of [[first], [first, first], [first, { ...second, seq: 9 }],
+    [first, { ...second, templateId: 'invalid' }], [first, { ...second, text: 'invented' }]]) {
+    generate.mockResolvedValueOnce(answer);
+    await expect(batch()).rejects.toThrow();
+  }
+  generate.mockRejectedValueOnce(new Error('provider offline'));
+  await expect(batch()).rejects.toThrow('provider offline');
+  expect((await database.pool.query('SELECT seq FROM ball_commentary')).rows).toEqual([]);
+  expect((await database.pool.query("SELECT id FROM outbox_events WHERE event_type = 'commentary'")).rows).toEqual([]);
+  expect(await batch()).toBe(2);
+});
+
+it('allows scoring during a delayed provider call and deduplicates competing workers', async () => {
+  await play();
+  await play();
+  const entered = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  generate.mockImplementationOnce(async facts => {
+    entered.resolve();
+    await release.promise;
+    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+  });
+  const delayed = batch();
+  try {
+    await entered.promise;
+    expect(await play({ batRuns: 1 })).toMatchObject({ seq: 3, score: { runs: 1 } });
+    expect(await batch()).toBe(2);
+  } finally {
+    release.resolve();
+  }
+  expect(await delayed).toBe(0);
+  expect((await database.pool.query('SELECT seq FROM ball_commentary ORDER BY seq')).rows)
+    .toEqual([{ seq: '1' }, { seq: '2' }]);
+  expect((await database.pool.query("SELECT id FROM outbox_events WHERE event_type = 'commentary'")).rows)
+    .toHaveLength(2);
+});
+
+const redis = process.env.TEST_REDIS_SOCKET ? { path: process.env.TEST_REDIS_SOCKET } : process.env.TEST_REDIS_URL;
+it.skipIf(!redis)('recovers a backlog on worker startup and retries a failed batch in BullMQ', async () => {
+  await play({ batRuns: 1 });
+  await play({ batRuns: 2 });
+  generate.mockRejectedValueOnce(new Error('Transient fixture error'));
+  const worker = await startCommentary(database.pool, generate, {
+    redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
+  });
+  try {
+    await expect.poll(async () => (await database.pool.query('SELECT seq FROM ball_commentary ORDER BY seq')).rows,
+      { timeout: 10000 }).toEqual([{ seq: '1' }, { seq: '2' }]);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(await batch()).toBe(0);
+  } finally {
+    await worker.close();
+  }
+}, 15000);
+
+it.skipIf(!redis).each([401, 429])('respects a provider %i without immediately requesting the same batch', async status => {
+  await play();
+  await play();
+  const request = vi.fn(async () => new Response('', { status, headers: { 'Retry-After': '120' } }));
+  const adapter = createGenerator({ AI_MODE: 'sarvam', SARVAM_API_KEY: 'test-only', SARVAM_MODEL: 'test' }, request);
+  const worker = await startCommentary(database.pool, adapter, {
+    redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
+  });
+  try {
+    await expect.poll(() => request.mock.calls.length, { timeout: 5000 }).toBe(1);
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    expect(request).toHaveBeenCalledTimes(1);
+    expect((await database.pool.query('SELECT seq FROM ball_commentary')).rows).toEqual([]);
+  } finally {
+    await worker.close();
+  }
+}, 10000);
+
+it.skipIf(!redis)('bounds retries across scheduler jobs and moves on to later balls', async () => {
+  for (let i = 0; i < 4; i++) await play();
+  generate.mockImplementation(async facts => {
+    if (facts[0].seq === 1) throw new Error('Permanently malformed batch');
+    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+  });
+  const worker = await startCommentary(database.pool, generate, {
+    redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
+  });
+  try {
+    await expect.poll(async () => (await database.pool.query(
+      'SELECT seq, attempts FROM commentary_attempts ORDER BY seq')).rows, { timeout: 12000 })
+      .toEqual([{ seq: '1', attempts: 3 }, { seq: '2', attempts: 3 }]);
+    expect((await database.pool.query('SELECT seq FROM ball_commentary ORDER BY seq')).rows)
+      .toEqual([{ seq: '3' }, { seq: '4' }]);
+    expect(generate.mock.calls.filter(([facts]) => facts[0].seq === 1)).toHaveLength(3);
+    expect(await batch()).toBe(0);
+  } finally {
+    await worker.close();
+  }
+}, 18000);

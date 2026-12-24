@@ -35,3 +35,7 @@ A native implementation agent wrote the prediction module. QA wrote independent 
 ## M5
 
 Codex agents implemented and tested chat with separate worktrees. The root added the Sarvam adapter and checked its request and response handling with local HTTP fixtures. The test suite uses injected moderation results. No live request, model output, quota or spending was recorded. Real moderation must be verified against the authorized account before submission.
+
+## M6
+
+Codex agents implemented the plan validation and evidence engine and wrote independent acceptance tests. The root integrated the [Sarvam adapter](https://docs.sarvam.ai/api/token-factory/chat-completions) and BullMQ worker. All provider decisions in the tests are controlled fixtures. The database source label in these disposable schemas exercises the production write path. No live model request, generated sample, token cost or quota was verified.

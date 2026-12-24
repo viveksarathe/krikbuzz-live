@@ -34,3 +34,7 @@ PR #8 merged the dispatcher and ordered replay into main. M4 adds fan prediction
 ## M4 merged and M5 chat
 
 PR #9 landed prediction windows and live rankings. M5 introduces a shared Redis sliding window, a configurable Sarvam moderator and a guest-readable chat history. Live provider validation awaits authorization. See the execution checkpoint for current integration status.
+
+## M5 merged and M6 AI
+
+PR #10 merged moderated chat. M6 adds an asynchronous commentary worker and a fan question endpoint with evidence from pinned deliveries. Provider-backed acceptance is pending authorization. The codebase guide covers local behavior and the execution plan tracks integration.
