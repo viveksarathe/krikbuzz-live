@@ -1,0 +1,79 @@
+import { chooseDelivery } from './generator.js';
+import { advanceDelivery } from './service.js';
+
+function pause(ms, signal) {
+  return new Promise(resolve => {
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+    signal.addEventListener('abort', done, { once: true });
+  });
+}
+
+// Session ownership and the score transaction must live on the same connection.
+// Never return a session with a held lock (or uncertain lock state) to the pool.
+async function tryLead(pool) {
+  const client = await pool.connect();
+  let lost = false;
+  const invalidate = () => { lost = true; };
+  client.on('error', invalidate);
+  client.on('end', invalidate);
+  try {
+    const { rows: [row] } = await client.query(`
+      SELECT pg_try_advisory_lock(hashtext(current_schema()), hashtext('simulator:demo')) AS acquired`);
+    if (!row.acquired) {
+      client.off('error', invalidate);
+      client.off('end', invalidate);
+      client.release();
+      return null;
+    }
+    // withTransaction releases its checkout after each tick; this worker owns
+    // the underlying session until shutdown, disconnect or a failed tick.
+    return {
+      connect() {
+        if (lost) throw new Error('Simulator connection lost');
+        return { query: client.query.bind(client), release(destroy) { if (destroy) lost = true; } };
+      },
+      close() { client.release(true); },
+    };
+  } catch (error) {
+    client.release(true);
+    throw error;
+  }
+}
+
+export async function runSimulator(pool, {
+  signal, intervalMs = 2000, onError = () => console.error('Simulator unavailable, retrying'),
+}) {
+  let leader;
+  let retryMs = intervalMs;
+  try {
+    while (!signal.aborted) {
+      const started = performance.now();
+      let delay;
+      try {
+        leader ??= await tryLead(pool);
+        if (signal.aborted) break;
+        if (leader) {
+          const event = await advanceDelivery(leader, 'demo', chooseDelivery);
+          if (!event) throw new Error('Seed the demo before running the simulator');
+        }
+        retryMs = intervalMs;
+        const elapsed = performance.now() - started;
+        delay = elapsed >= intervalMs ? intervalMs : intervalMs - elapsed;
+      } catch (error) {
+        leader?.close();
+        leader = null;
+        onError(error);
+        delay = retryMs;
+        retryMs = Math.min(8000, retryMs * 2);
+      }
+      if (!signal.aborted) await pause(delay, signal);
+    }
+  } finally {
+    leader?.close();
+  }
+}

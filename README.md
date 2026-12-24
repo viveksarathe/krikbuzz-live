@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-India AI Open solo full-stack build. The local foundation, PostgreSQL schema, scheduled demo fixture, and authentication API are available. Cricket simulation is pending.
+India AI Open solo full-stack build. The local foundation, PostgreSQL schema, scheduled demo fixture, and authentication API are available. A separate simulator drives the demo score and replay API.
 
 ## Setup locally
 
@@ -26,7 +26,7 @@ The exported JWT secret lasts for the shell session. Use a stable, private `JWT_
 
 - `POST /api/auth/signup` accepts `{email,password,name}` and returns `201` with `{token,user}`. Email is trimmed and lowercased. The name is trimmed and must contain 1–80 characters. Passwords must be 8–72 UTF-8 bytes. Signup always creates a fan and returns `409` if the canonical email is already registered.
 - `POST /api/auth/login` accepts `{email,password}` and returns `200` with `{token,user}`. An unknown account or incorrect password returns the same `401` response.
-- Authenticated requests use `Authorization: Bearer <token>`. User responses include `id`, `email`, `name`, and `role`. Stage 1 has public health and auth routes. The reusable guards are ready for protected match routes in later stages.
+- Authenticated requests use `Authorization: Bearer <token>`. User responses include `id`, `email`, `name`, and `role`. The simulate endpoint rechecks the current admin role in PostgreSQL.
 
 For admin setup, use `npm run db:seed:admin` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the command environment or private `.env` file. See [admin provisioning](database/seeds/README.md) for rerun behavior.
 
@@ -55,3 +55,17 @@ Stop local containers with `docker compose stop` (preserves data). Do not use `d
 - [Progress](docs/PROGRESS.md), [Decisions](docs/DECISIONS.md), [Test report](docs/TEST_REPORT.md), [AI usage](docs/AI_USAGE.md)
 
 Stage 1 is ready for owner review before work starts on the scoring engine.
+
+## Follow a local demo
+
+After migrating and seeding, run `npm run dev:sim` in a second terminal. The standalone worker starts immediately. The default interval is 2000 ms. Stop it with Ctrl+C and restart to resume from the database. Use these public reads against the local API.
+
+```sh
+curl http://127.0.0.1:3000/api/matches
+curl http://127.0.0.1:3000/api/matches/demo
+curl 'http://127.0.0.1:3000/api/matches/demo/balls?since=1'
+```
+
+The list wraps summaries in `matches`. The single-match endpoint returns a summary directly. A scheduled match has a null score. Save `lastSeq` and pass it as `since` to read every subsequent committed event in ascending order. The default is zero. A cursor at or above the current sequence returns an empty array. For a chase, the live snapshot can already show the second innings while the last delivery describes the end of the first.
+
+An admin can POST an empty JSON object with a Bearer token to `/api/matches/demo/simulate` for one extra delivery. The response is the committed event. Fans receive 403 and guests receive 401. The server chooses the outcome. No external cricket service is used.

@@ -5,6 +5,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().url().optional(),
   REDIS_URL: z.string().url().optional(),
+  SIM_INTERVAL_MS: z.coerce.number().int().min(1).max(3000).default(2000),
   DB_POOL_MAX: z.coerce.number().int().positive().max(50).default(5),
 });
 

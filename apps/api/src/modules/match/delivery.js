@@ -81,7 +81,7 @@ export async function commitDelivery(client, match, seq, chooseDelivery) {
   if (selectBowler(bowlers, state.over.number) !== state.innings.bowlerId) {
     throw new Error('Active bowler does not match the rotation');
   }
-  const delivery = chooseDelivery(structuredClone(state));
+  const delivery = chooseDelivery(structuredClone(state), { cycleId, seq });
   const result = scoreDelivery(state, delivery);
   const { innings, over } = result.nextState;
   const winnerTeamId = determineWinner(innings, persisted.innings);

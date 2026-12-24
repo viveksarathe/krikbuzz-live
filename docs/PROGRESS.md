@@ -9,10 +9,18 @@ Stage 2 M2.1 — match initialization merged into `main` from `4ee05c8` through 
 
 Stage 2 M2.2 — merged through [PR #4](https://github.com/viveksarathe/krikbuzz-live/pull/4) at `eba6dce`. The follow-up accepts a pending free hit restored into an empty over and specifies the persisted flag in the codebase guide. Foundation checks passed for the PR and merged main.
 
-Autonomous setup — isolated development checkout, current policy, role configuration, and read-only pilot documented in [EXECUTION_PLAN.md](EXECUTION_PLAN.md). The owner authorized autonomous continuation after PR #5. M2.3 delivery persistence, match HTTP and worker entry points remain pending.
+Autonomous setup — isolated development checkout, current policy, role configuration, and read-only pilot documented in [EXECUTION_PLAN.md](EXECUTION_PLAN.md). The owner authorized autonomous continuation after PR #5. M2.3 landed in PR #6.
 
 Stage 0 and Stage 1 checks are recorded in the [test report](TEST_REPORT.md). The Stage 1 database tests ran against disposable Docker PostgreSQL. The GitHub repository remains private pending publication approval.
 
 ## M2.3 — transactional delivery
 
 The local delivery service now commits the score, player figures, replay and pending ball event atomically. See the [guide](CODEBASE_GUIDE.md) and [test evidence](TEST_REPORT.md). Integration status and the next dependency are in the [checkpoint](EXECUTION_PLAN.md).
+
+## M2.3 merged
+
+PR #6 landed at `36a0c8d51c30bd2ce94ca2ef21fd7ee32c816f08`. The reviewed head `6bdd9542e49504725728ad4c656d951ebd9056fd` matches the merged tree. M2.4 exposes the stored score and share the existing delivery service between the admin route and a standalone clock.
+
+## M2.4 — simulator and match API
+
+Guests can discover the fixture, read its current score and recover every committed delivery. The simulation process and admin action both call the M2.3 service. Local results are in TEST_REPORT.md and the integration gate is in EXECUTION_PLAN.md.
