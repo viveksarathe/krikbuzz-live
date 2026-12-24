@@ -157,3 +157,19 @@ Walkthrough prompts: Why count rejected attempts? Why use Redis time? What happe
 Walkthrough prompts: Where is the checkpoint captured? What prevents arbitrary SQL? How does a tied score appear? Why can scoring continue during a provider delay? How do late lines survive a reconnect?
 
 The M6 retry path starts in `services/sarvam.js` where complete preserves HTTP status and Retry-After. In `commentary/worker.js`, recordFailure increments the persistent counter in `database/migrations/0002_commentary_attempts.sql`. Both nextBatch and pending skip exhausted or deferred deliveries. The queue-wide Redis pause handles credential rejection and rate limits. The migration runner's integration test verifies both migrations.
+
+## M7 — browser match centre
+
+| File | What to follow |
+|---|---|
+| apps/web/src/main.jsx and App.jsx | QueryClientProvider supplies the cache. App owns the in-memory session and match choice. MatchCentre selects the visible panel. |
+| apps/web/src/api.js | request builds JSON requests and exposes a safe message on errors. |
+| apps/web/src/useMatch.js | useMatch combines REST resources with useStream. acceptBall checks contiguity. mergeHistory deduplicates recent pages. mergeSnapshot avoids rewinding the score. Reconnect uses the last applied cursor. |
+| apps/web/src/Score.jsx | Scoreboard shows rates and an admin action. Feed displays delivery facts with late lines. Scorecard calculates strike rate and economy from persisted counters. |
+| apps/web/src/Fan.jsx | Account signs in or registers. FanPanel submits guesses, messages and questions. Prediction, Rankings and Answer display results and evidence. |
+| apps/web/src/styles.css | Responsive score header, keyboard focus, feed, tables and mobile navigation. |
+| modules/match/reads.js and routes.js | readScorecard joins the active cycle, player figures and teams. historyChunks respects an optional inclusive upper sequence. |
+| tests/unit/web-match.test.js and tests/integration/match-rest.test.js | Check ordered state merges, older pages and scorecard data. |
+| playwright.config.js and tests/e2e | match.spec.js drives fixtures and live.spec.js starts an isolated API and proxy. CI installs Chromium. Root and web package manifests supply Vite, React Query and Playwright. |
+
+Walkthrough prompts: Why keep a separate socket cursor? How do guests recover missed messages? What happens on a stale snapshot? Where are private account details stored? Which tests connect to real services?

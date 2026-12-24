@@ -85,3 +85,7 @@ Redis signals that a match changed. The API reads PostgreSQL for ordered deliver
 - The current Ask limit is ten valid requests per fan per minute. Provider access and quota remain open. The model may misunderstand intent even when the calculation is correct.
 
 M6 review changed retry handling. Migration 0002 records failures per delivery independently of BullMQ job identity. Three ordinary failures exhaust automatic retries for those deliveries. They remain pending for operator investigation while later balls can proceed. A 401 or 403 pauses the queue until an operator restores access and clears the pause. A 429 honors Retry-After or waits a minute. The pause is shared in Redis. Cross-innings evidence now uses each innings' actual over range.
+
+## M7 — web client
+
+Keep the session in memory. Use one socket per watched match and TanStack Query for server snapshots. Refresh using the last processed ball sequence and keep the score visible during outages. The feed is bounded to 250 deliveries. The API permits an inclusive upper bound for older pages. Use the existing Vite 7 version at root and workspace so the React plugin loads the same major version in development. Chromium tests exercise both fixture and real local paths. Production performance and actual provider behavior remain unverified.

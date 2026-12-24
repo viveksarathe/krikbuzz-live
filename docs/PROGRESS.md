@@ -38,3 +38,7 @@ PR #9 landed prediction windows and live rankings. M5 introduces a shared Redis 
 ## M5 merged and M6 AI
 
 PR #10 merged moderated chat. M6 adds an asynchronous commentary worker and a fan question endpoint with evidence from pinned deliveries. Provider-backed acceptance is pending authorization. The codebase guide covers local behavior and the execution plan tracks integration.
+
+## M6 merged and M7 match centre
+
+PR #11 merged the worker and grounded Ask endpoint. M7 replaces the setup screen with a responsive match centre and browser checks. See DEMO.md for a timed walkthrough. Provider verification and release actions remain owner-gated.

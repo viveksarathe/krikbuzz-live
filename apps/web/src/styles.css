@@ -1,17 +1,99 @@
 @import "tailwindcss";
-:root { font-family: system-ui, sans-serif; color: #ecf4f0; background: #10231f; font-synthesis: none; }
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
-.shell { max-width: 760px; padding: 32px 22px; margin: auto; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 1.1rem; }
-.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #10231f; background: #8de0ac; }
-.panel { margin-top: 40px; padding: 28px; background: #1b332d; border: 1px solid #34534a; border-radius: 16px; }
-h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 750; }
-p { color: #b8cfc4; margin: 12px 0 24px; }
-.status { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: #dfb65d; }
-.dot.connected { background: #8de0ac; }
-.dot.unavailable { background: #f5a3a0; }
-button { margin-top: 24px; padding: 10px 16px; border-radius: 8px; background: #8de0ac; color: #10231f; font-weight: 650; cursor: pointer; }
-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
-button:disabled { opacity: .5; cursor: wait; }
+
+:root {
+  color: #102c29;
+  background: #f2f5f3;
+  font: 16px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  --ink: #102c29;
+  --muted: #526964;
+  --edge: #d8e3de;
+  --accent: #11654e;
+}
+body { margin: 0; min-width: 320px; overflow-wrap: anywhere; }
+.shell { max-width: 1120px; margin: auto; padding: 0 clamp(14px, 4vw, 42px) 48px; }
+.skip { position: absolute; top: -100px; background: white; padding: 12px; }
+.skip:focus { top: 0; }
+header, .account, .topline, .scoreline, .delivery, .actions, nav, form, .score, dl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header, .topline, .scoreline, .delivery { justify-content: space-between; }
+header { min-height: 80px; }
+h1, h2 { font-weight: 750; letter-spacing: -.035em; line-height: 1.25; }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
+h2 { font-size: 1.2rem; }
+.mark { background: var(--ink); color: #b8ed82; border-radius: 11px; font-size: 1.4rem; padding: 4px 10px; }
+.account span { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button, input, select { font: inherit; min-height: 44px; border-radius: 9px; }
+button { font-size: .92rem; padding: 9px 16px; font-weight: 650; cursor: pointer; color: var(--accent); }
+button:hover { background: #e1eee7; }
+button:disabled { cursor: default; opacity: .65; }
+button.primary { color: white; background: var(--accent); }
+button.primary:hover { background: #0b4d3d; }
+:focus-visible { outline: 3px solid #bc6528; outline-offset: 3px; }
+.scoreboard {
+  background: linear-gradient(115deg, #102e2c 12%, #134b40);
+  color: #f9fff9;
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 18px;
+}
+.topline { border-bottom: 1px solid #ffffff2b; padding-bottom: 18px; }
+.topline h2 { font-size: clamp(1rem, 2.4vw, 1.45rem); }
+.status { display: flex; gap: 7px; align-items: center; font-weight: 650; font-size: .83rem; }
+.status::before { content: ''; background: #ffc178; width: 8px; height: 8px; border-radius: 50%; }
+.status[data-live=true]::before { background: #b8ed82; }
+.scoreline { margin-top: 20px; flex-wrap: wrap; gap: 16px; }
+.scoreline span, dt { color: #c3e0d6; font-size: .9rem; }
+.score { align-items: baseline; line-height: 1.1; margin-top: 5px; }
+.score strong { font-size: clamp(2.6rem, 6vw, 4rem); letter-spacing: -.055em; }
+dl { gap: clamp(16px, 3vw, 36px); }
+dd { font-size: 1.45rem; font-weight: 650; }
+.scoreboard button { background: #b8ed82; color: var(--ink); margin-top: 14px; }
+.scoreboard p { color: #f9fff9; }
+nav { gap: 0; margin: 14px 0 18px; border-bottom: 1px solid var(--edge); }
+nav button { border-radius: 0; border-bottom: 3px solid transparent; color: var(--muted); padding: 14px 22px; }
+nav button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.panel { background: white; padding: clamp(16px, 2.5vw, 26px); border-radius: 15px; border: 1px solid var(--edge); min-width: 0; }
+p { color: var(--muted); margin: 12px 0; }
+.notice, [role=alert] { color: #953815; }
+.notice { margin: 12px 0; }
+.feed, .messages, table { margin-top: 14px; }
+.feed li, .messages li { padding: 16px 0; border-top: 1px solid var(--edge); }
+.feed li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 14px; }
+.ball { display: grid; place-items: center; background: #ebf4ef; border-radius: 50%; width: 40px; height: 40px; font-weight: 750; }
+.ball[data-highlight=true] { background: #c5f1a2; }
+.delivery span, small { color: var(--muted); font-size: .8rem; }
+.delivery span { white-space: nowrap; }
+.feed p, .messages p { margin: 4px 0; }
+table { width: 100%; font-size: .9rem; border-collapse: collapse; }
+th, td { text-align: right; padding: 10px 3px; border-bottom: 1px solid var(--edge); }
+th:first-child { text-align: left; padding-left: 0; }
+th { font-weight: 600; }
+thead th { color: var(--muted); }
+.innings + .innings { margin-top: 24px; }
+form { margin-top: 16px; align-items: end; flex-wrap: wrap; }
+.auth { margin: 0 0 18px; }
+.auth h2, .auth .actions, .auth p { width: 100%; }
+label { flex: 1 1 180px; font-weight: 600; font-size: .9rem; }
+input, select { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; border: 1px solid #98aea6; font-size: 1rem; font-weight: 400; }
+.actions { flex-wrap: wrap; }
+.answer { padding: 12px 16px; margin-top: 16px; border-radius: 12px; background: #edf6f1; }
+summary { cursor: pointer; font-weight: 650; color: var(--accent); }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: 1fr; }
+  header { min-height: 66px; }
+  h1 { font-size: 1.05rem; gap: 7px; }
+  .account span { display: none; }
+  nav button { padding: 12px 3px; font-size: .84rem; flex: 1; }
+  .scoreline { align-items: start; }
+  .scoreline dl { width: 100%; }
+  dd { font-size: 1.15rem; }
+  .feed li { gap: 10px; }
+  .delivery { flex-wrap: wrap; gap: 4px; font-size: .9rem; }
+  table { font-size: .8rem; }
+  .actions { gap: 4px; }
+  button { padding: 9px 12px; }
+}

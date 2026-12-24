@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react';
+import { request } from './api.js';
+
+export function Account({ onSuccess, close }) {
+  const [signup, setSignup] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const email = useRef(null);
+  useEffect(() => { email.current?.focus(); }, []);
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      onSuccess(await request('/api/auth/' + (signup ? 'signup' : 'login'), { body }));
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <form className="panel auth" onSubmit={submit}>
+    <h2>{signup ? 'Join the match' : 'Welcome back'}</h2>
+    {signup && <label>Name<input name="name" autoComplete="name" maxLength={80} required /></label>}
+    <label>Email<input ref={email} name="email" type="email" autoComplete="email" spellCheck={false} required /></label>
+    <label>Password<input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'}
+      minLength={8} required /></label>
+    <div className="actions">
+      <button className="primary" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
+      <button type="button" disabled={busy} onClick={() => { setSignup(!signup); setError(''); }}>
+        {signup ? 'Use existing account' : 'Create account'}
+      </button>
+      <button type="button" disabled={busy} onClick={close}>Close</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </form>;
+}
+
+export function Rankings({ rows }) {
+  return <>
+    <h2>Leaderboard</h2>
+    {rows.length ? <table>
+      <thead><tr><th>Fan</th><th>Rank</th><th>Points</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.userId}><th scope="row">{row.name}</th><td>{row.rank}</td><td>{row.points}</td></tr>)}</tbody>
+    </table> : <p>Rankings appear after the first scored prediction.</p>}
+  </>;
+}
+
+function Prediction({ data, submit, busy }) {
+  const { match, predictions } = data;
+  const over = match.predictionOver;
+  const hasGuess = predictions.some(p => p.innings === match.innings && p.over === over);
+  return <>
+    <h2>Predict the next over</h2>
+    <p>{over ? 'Innings ' + match.innings + ' · Over ' + over : 'No open prediction window.'}</p>
+    <div className="actions">
+      {['0-5', '6-10', '11+'].map(bucket => <button key={bucket} className="primary"
+        disabled={busy || !over || hasGuess} onClick={() => submit('predictions', {
+          innings: match.innings, over, cycleId: match.cycleId, bucket,
+        })}>{bucket.replace('-', '–')}</button>)}
+    </div>
+    <p>Exact guess earns 10 points. An adjacent range earns 3.</p>
+    {predictions.length > 0 && <ul>{predictions.map(p => <li key={p.id}>
+      Innings {p.innings}, over {p.over} · {p.bucket} · {p.status === 'scored' ? p.points + ' points' : p.status}
+    </li>)}</ul>}
+  </>;
+}
+
+function Answer({ result }) {
+  if (!result) return null;
+  return <div className="answer">
+    <p>{result.answer}</p>
+    {result.evidence.length > 0 && <details>
+      <summary>Evidence through ball {result.asOfSeq}</summary>
+      {result.evidence.map((item, index) => <p key={index}>
+        {item.name ?? item.metric?.replaceAll('_', ' ') ?? 'Innings ' + item.innings} · {item.value ?? item.totalRuns ?? item.runs}
+        {' · Balls '}{item.sourceSeqs.join(', ')}
+      </p>)}
+    </details>}
+  </div>;
+}
+
+export function FanPanel({ view, data, session, signIn }) {
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [answer, setAnswer] = useState(null);
+  const fan = session?.user.role === 'fan';
+  const chat = view === 'Chat';
+  const inputLabel = chat ? 'Message' : 'Question';
+  async function submit(path, body) {
+    setBusy(true);
+    setError('');
+    setAnswer(null);
+    try {
+      const result = await request('/api/matches/' + encodeURIComponent(data.match.id) + '/' + path,
+        { token: session.token, body });
+      if (path === 'ask') setAnswer(result);
+      else {
+        setText('');
+        await data.refresh();
+      }
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <>
+    {view !== 'Predict' && <h2>{chat ? 'Match chat' : 'Ask about the match'}</h2>}
+    {!fan ? <p>{session ? 'This feature is available to fans.' :
+      <button onClick={signIn}>Sign in to {chat ? 'chat' : view === 'Ask' ? 'ask a question' : 'predict'}</button>}</p>
+      : view === 'Predict' ? <Prediction {...{ data, submit, busy }} />
+        : <form onSubmit={event => {
+          event.preventDefault();
+          submit(chat ? 'chat' : 'ask', chat ? { text } : { question: text });
+        }}>
+          <label>{inputLabel}<input name={inputLabel.toLowerCase()} autoComplete="off" value={text}
+            maxLength={300} required onChange={event => setText(event.target.value)} /></label>
+          <button className="primary" disabled={busy || !text.trim()}>{chat ? 'Send' : 'Ask the Match'}</button>
+        </form>}
+    {busy && <p role="status">Sending…</p>}
+    {error && <p role="alert">{error}</p>}
+    {chat && <ul className="messages">{data.messages.map(message => <li key={message.id}>
+      <strong>{message.name}</strong><p>{message.text}</p>
+    </li>)}</ul>}
+    {chat && !data.messages.length && <p>No messages yet.</p>}
+    <Answer result={answer} />
+  </>;
+}

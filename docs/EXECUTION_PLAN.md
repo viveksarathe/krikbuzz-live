@@ -12,7 +12,9 @@
 
 **M5 merged.** [PR #10](https://github.com/viveksarathe/krikbuzz-live/pull/10) landed at `92b9771a4686c560278b65f87389b092990d0896` after independent review of `a9925aa76d90108a6e47a83d4a8d7d802aa8fa39` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51560841193). The tree matched. Live moderation remains unverified.
 
-**M6** is in /private/tmp/kl-m6 on m6-grounded-ai. QA works in /private/tmp/kl-qa6. Preserve existing worktrees. Implement and test grounded questions and asynchronous commentary, then review the exact head and verify PR CI. No paid provider calls. Next is M7 frontend and walkthrough.
+**M6 merged.** [PR #11](https://github.com/viveksarathe/krikbuzz-live/pull/11) landed at `d67a445e07692bf787c5e8f04b5cb822a25c15b5` after review of `d29786bc75ca80eddbae2243a61216737f5cf99a` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51639246404). Merge tree verified. Live provider checks still require authorization.
+
+**M7** starts in /private/tmp/kl-m7 on m7-match-centre. QA is in /private/tmp/kl-qa7. Preserve other worktrees. The match centre, scorecard, tests and walkthrough are integrated. Run the Node 24 gates with isolated Redis and PostgreSQL plus npm run test:e2e. Confirm the latest branch head and PR status. Require review and PR CI before merging. After merge, record the approved SHA and CI link. Live Sarvam validation, deployment and publication require owner authorization.
 
 Effective session: workspace-write with restricted network and managed approval. The setup profiles are checked in. Native delegation uses inherited model settings and explicit role instructions. This session did not expose a runtime model/effort readback or custom-role selector. QA writes tests separately, implementation owns the match module, and review is read-only by instruction.
 
@@ -29,7 +31,6 @@ Node 24 is pinned by `.nvmrc` and the CI workflow. Use a Node version manager or
 
 | Priority | Depends on | Slice and acceptance |
 |---|---|---|
-| P0 | Durable deliveries and provider authorization | **M6 AI.** Async commentary in batches of two with bounded retries. Verify grounded answers with evidence from committed match data. Use explicit local test doubles and distinguish provider-backed evidence. |
 | P0 | Stable APIs and replay | **M7 mobile frontend and verification.** Cover guest and fan journeys, live updates, reconnect, predictions, chat and match Q&A. Introduce JS Playwright smoke coverage with Chromium in CI when browser work starts. Record a walkthrough with actual test and reliability evidence. |
 | Later | Core passes, owner approval where applicable | **G1/G2 and release.** Two-replica behavior, exactly three grounded highlights, deployment and public submission only after explicit authorization. Preserve Docker/EC2 and the locked stack. |
 

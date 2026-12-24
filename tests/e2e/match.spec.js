@@ -1,0 +1,225 @@
+import { test, expect } from '@playwright/test';
+
+const cycleId = '00000000-0000-4000-8000-000000000001';
+const match = {
+  id: 'demo', status: 'live', cycleId, innings: 1, lastSeq: 3, predictionOver: 2,
+  teams: [{ id: 'home', name: 'Harbor XI', shortName: 'HBR' }, { id: 'away', name: 'Summit XI', shortName: 'SMT' }],
+  battingTeamId: 'home', strikerId: 'dev', nonStrikerId: 'ari', bowlerId: 'om', winnerTeamId: null,
+  score: { runs: 6, wickets: 0, extras: 1, legalBalls: 2, overs: '0.2', runRate: 18, target: null, requiredRate: null },
+};
+
+function delivery(seq, runs) {
+  return {
+    type: 'ball', matchId: 'demo', cycleId, seq, innings: 1, over: 1, overNo: 1, deliveryInOver: seq,
+    legalBallInOver: seq - 1, legalBallNo: seq - 1, batterId: 'dev', nonStrikerId: 'ari', bowlerId: 'om',
+    batRuns: 2, totalRuns: 2, extraRuns: 0, extraType: 'none', isLegal: true, isWicket: false,
+    boundary: null, freeHitPending: false, overCompleted: false, inningsCompleted: false, cycleCompleted: false,
+    score: { ...match.score, runs, legalBalls: seq - 1, overs: '0.' + (seq - 1), runRate: 6 * runs / (seq - 1) },
+    committedAt: '2026-12-24T00:00:03.000Z', commentary: null,
+  };
+}
+
+async function watch(page, role = 'fan') {
+  const user = { id: 'fan', name: 'Uma', email: 'fan@example.test', role };
+  const token = 'fixture-session';
+  const posts = [];
+  const predictions = [];
+  const messages = [];
+  const balls = [
+    { ...delivery(1, 4), batterId: 'ari', nonStrikerId: 'dev', batRuns: 4, totalRuns: 4, boundary: 4,
+      legalBallNo: 1, legalBallInOver: 1, score: { ...match.score, runs: 4, legalBalls: 1, overs: '0.1', runRate: 24, extras: 0 } },
+    { ...delivery(2, 5), batterId: 'ari', nonStrikerId: 'dev', batRuns: 0, totalRuns: 1, extraRuns: 1,
+      extraType: 'wide', isLegal: false, score: { ...match.score, runs: 5, legalBalls: 1, overs: '0.1', runRate: 30 } },
+    { ...delivery(3, 6), batterId: 'ari', nonStrikerId: 'dev', batRuns: 1, totalRuns: 1 },
+  ];
+  const cursors = [];
+  const sockets = [];
+  await page.routeWebSocket('**/ws?*', socket => {
+    sockets.push(socket);
+    const since = Number(new URL(socket.url()).searchParams.get('since'));
+    cursors.push(since);
+    for (const ball of balls) if (ball.seq > since) socket.send(JSON.stringify(ball));
+    socket.send(JSON.stringify({ type: 'sync_complete', lastSeq: balls.at(-1)?.seq ?? match.lastSeq }));
+  });
+  await page.route('**/api/**', route => {
+    const req = route.request();
+    const { pathname, searchParams } = new URL(req.url());
+    if (req.method() === 'POST') {
+      const data = req.postDataJSON();
+      if (pathname === '/api/auth/login') return route.fulfill({ json: { token, user } });
+      if (req.headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} });
+      posts.push({ pathname, data });
+      if (pathname.endsWith('/predictions')) {
+        const prediction = { ...data, id: 'prediction', cycleId, userId: user.id, status: 'pending', points: null };
+        predictions.push(prediction);
+        return route.fulfill({ status: 201, json: prediction });
+      }
+      if (pathname.endsWith('/chat')) {
+        const message = { ...data, id: 'message', cycleId, matchId: 'demo', userId: user.id, name: user.name,
+          createdAt: '2026-12-24T00:00:03.000Z' };
+        messages.unshift(message);
+        return route.fulfill({ status: 201, json: message });
+      }
+      if (pathname.endsWith('/ask')) {
+        return route.fulfill({ json: { answer: 'Harbor XI has six runs.', status: 'answered', cycleId, asOfSeq: 3,
+          evidence: [{ metric: 'total_runs', value: 6, sourceSeqs: [1, 2, 3] }] } });
+      }
+      if (pathname.endsWith('/simulate') && role === 'admin') {
+        const ball = delivery(4, 8);
+        balls.push(ball);
+        sockets.at(-1).send(JSON.stringify(ball));
+        return route.fulfill({ json: ball });
+      }
+    }
+    const latest = balls.at(-1);
+    const since = Number(searchParams.get('since'));
+    const until = Number(searchParams.get('until') ?? latest.seq);
+    const snapshot = { ...match, lastSeq: latest.seq, score: { ...match.score, ...latest.score } };
+    const fixtures = {
+      '/api/matches': { matches: [snapshot] },
+      '/api/matches/demo': snapshot,
+      '/api/matches/demo/scorecard': { cycleId, innings: [{
+        number: 1, battingTeamId: 'home', bowlingTeamId: 'away',
+        players: [{ id: 'ari', name: 'Ari Vale', teamId: 'home', batRuns: 5, ballsFaced: 2, fours: 1,
+          sixes: 0, isOut: false, wickets: 0, runsConceded: 0, bowlingLegalBalls: 0, dots: 0 }],
+      }] },
+      '/api/matches/demo/balls': { balls: balls.filter(ball => ball.seq > since && ball.seq <= until) },
+      '/api/matches/demo/leaderboard': { cycleId, leaderboard: [] },
+      '/api/matches/demo/predictions/me': { cycleId, predictions },
+      '/api/matches/demo/chat': { messages, nextBefore: null },
+      '/api/matches/demo/commentary': { commentary: [] },
+    };
+    return route.fulfill({ json: fixtures[pathname] ?? {}, status: fixtures[pathname] ? 200 : 404 });
+  });
+  await page.goto('/');
+  await expect(page.getByText('Krikbuzz Live', { exact: true })).toBeVisible();
+  await expect(page.getByText('6/0', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Live', { exact: true }).first()).toBeVisible();
+  return { sockets, cursors, balls, posts };
+}
+
+test('guests can watch the live match and navigate without signing in', async ({ page }) => {
+  const { cursors } = await watch(page);
+  await expect.poll(() => cursors.at(-1)).toBe(3);
+  for (const name of ['Feed', 'Scorecard', 'Predict', 'Chat', 'Ask']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true }).first()).toBeVisible();
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+function button(page, name) {
+  return page.getByRole('button', { name, exact: true });
+}
+
+async function signIn(page) {
+  await button(page, 'Sign in').first().click();
+  await page.getByLabel('Email', { exact: true }).fill('fan@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('fixture-password');
+  await button(page, 'Sign in').last().click();
+}
+
+test('reconnects from the last applied sequence and replays missed balls', async ({ page }) => {
+  const { sockets, cursors, balls } = await watch(page);
+  const fourth = delivery(4, 8);
+  balls.push(fourth);
+  sockets.at(-1).send(JSON.stringify(fourth));
+  await expect(page.getByText('8/0', { exact: true }).first()).toBeVisible();
+  balls.push(delivery(5, 10), delivery(6, 12));
+  await sockets.at(-1).close({ code: 1012, reason: 'Restart' });
+  await expect.poll(() => cursors.at(-1)).toBe(4);
+  await expect(page.getByText('12/0', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Live', { exact: true }).first()).toBeVisible();
+});
+
+test('fans can predict, post to chat and ask a question with their authenticated session', async ({ page }) => {
+  const { posts } = await watch(page);
+  await signIn(page);
+  await button(page, 'Predict').click();
+  await button(page, '6–10').click();
+  await expect.poll(() => posts[0]).toMatchObject({
+    pathname: '/api/matches/demo/predictions', data: { innings: 1, over: 2, bucket: '6-10' },
+  });
+  await button(page, 'Chat').click();
+  await page.getByLabel('Message', { exact: true }).fill('Lovely shot!');
+  await button(page, 'Send').click();
+  await expect(page.getByText('Lovely shot!', { exact: true })).toBeVisible();
+  expect(posts[1]).toEqual({ pathname: '/api/matches/demo/chat', data: { text: 'Lovely shot!' } });
+  await button(page, 'Ask').click();
+  await page.getByLabel('Question', { exact: true }).fill('How many runs?');
+  await button(page, 'Ask the Match').click();
+  await expect(page.getByText('Harbor XI has six runs.')).toBeVisible();
+  expect(posts[2]).toEqual({ pathname: '/api/matches/demo/ask', data: { question: 'How many runs?' } });
+  await expect(button(page, 'Simulate ball')).toHaveCount(0);
+});
+
+test('an admin can advance the match using the protected simulation route', async ({ page }) => {
+  const { posts } = await watch(page, 'admin');
+  await signIn(page);
+  await button(page, 'Simulate ball').click();
+  await expect(page.getByText('8/0', { exact: true }).first()).toBeVisible();
+  expect(posts).toEqual([{ pathname: '/api/matches/demo/simulate', data: {} }]);
+});
+
+test('keeps the last score visible offline and resumes live playback online', async ({ page, context }) => {
+  const { cursors } = await watch(page);
+  await context.setOffline(true);
+  await expect(page.getByText('Offline', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('6/0', { exact: true }).first()).toBeVisible();
+  const attempts = cursors.length;
+  await context.setOffline(false);
+  await expect.poll(() => cursors.length).toBeGreaterThan(attempts);
+  expect(cursors.at(-1)).toBe(3);
+  await expect(page.getByText('Live', { exact: true }).first()).toBeVisible();
+});
+
+test('shows recoverable errors and exposes keyboard navigation on a scheduled match', async ({ page }) => {
+  let available = false;
+  await page.route('**/api/matches', route => route.fulfill(available
+    ? { json: { matches: [{ ...match, status: 'scheduled', lastSeq: 0, score: null, cycleId: null }] } }
+    : { status: 503, json: { error: { message: 'Match service unavailable' } } }));
+  await page.route('**/api/matches/demo**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const data = {
+      '/api/matches/demo': { ...match, status: 'scheduled', lastSeq: 0, score: null, cycleId: null },
+      '/api/matches/demo/scorecard': { cycleId: null, innings: [] },
+      '/api/matches/demo/balls': { balls: [] },
+      '/api/matches/demo/commentary': { commentary: [] },
+      '/api/matches/demo/leaderboard': { cycleId: null, leaderboard: [] },
+      '/api/matches/demo/chat': { messages: [] },
+    };
+    return route.fulfill({ json: data[path] });
+  });
+  await page.routeWebSocket('**/ws?*', socket => socket.send(JSON.stringify({ type: 'sync_complete', lastSeq: 0 })));
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('Match service unavailable');
+  available = true;
+  await button(page, 'Try again').click();
+  await expect(page.getByText('Waiting for the first delivery.')).toBeVisible();
+  await button(page, 'Feed').focus();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Scorecard')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Scorecard unavailable until play begins.')).toBeVisible();
+});
+
+test('keeps the message editable after moderation rejection and displays an unsupported answer', async ({ page }) => {
+  await watch(page);
+  await signIn(page);
+  await page.route('**/api/matches/demo/chat', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 422, json: { error: { message: 'Message rejected by moderation' } } })
+    : route.fallback());
+  await button(page, 'Chat').click();
+  await page.getByLabel('Message', { exact: true }).fill('Rejected fixture');
+  await button(page, 'Send').click();
+  await expect(page.getByRole('alert')).toHaveText('Message rejected by moderation');
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('Rejected fixture');
+  await page.route('**/api/matches/demo/ask', route => route.fulfill({ json: {
+    answer: 'No recorded weather data.', status: 'unsupported', asOfSeq: 3, cycleId, evidence: [],
+  } }));
+  await button(page, 'Ask').click();
+  await page.getByLabel('Question', { exact: true }).fill('Will it rain?');
+  await button(page, 'Ask the Match').click();
+  await expect(page.getByText('No recorded weather data.')).toBeVisible();
+  await expect(page.getByText(/Evidence through ball/)).toHaveCount(0);
+});
