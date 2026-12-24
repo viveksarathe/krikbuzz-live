@@ -117,3 +117,21 @@ Local verification on `m2-delivery-scoring` from `87664e3`, with disposable Post
 ### M2.2 free-hit review
 
 The restored-empty-over test failed with `Inconsistent or closed over` before the fix. After removing the over-local dependency, all 74 scoring tests passed as part of `npm test` (93 unit and contract tests). The regression suite also verifies repeated no-balls and wides at the sixth legal-ball position, legal sixth-ball consumption, and scoreless wickets counted as dots. All 26 PostgreSQL integration tests, lint, build, and `git diff --check` passed. Free-hit database restoration is deferred to M2.3.
+
+## Autonomous setup baseline
+
+Baseline tested on the clean development worktree at `eba6dce`. Node v24.24.0 and npm 10.9.2 were selected via `npx --yes --package=node@24 -c '…'`; the original checkout's Node was left unchanged.
+
+| Check | Observed result |
+|---|---|
+| `npm ci` | 346 packages installed. npm emitted an ESLint 9 support/deprecation warning. |
+| `npm test` | 93 unit and contract cases passed. |
+| `npm run lint` and `npm run build` | Both passed. |
+| `npm run test:integration` | 26 tests passed on a disposable PostgreSQL 17 container. |
+| Concurrent integration suites | Match initialization (6) and demo seed (3) passed in parallel using distinct random schemas in one disposable test database. |
+| Existing local services | Docker and Compose reachable, PostgreSQL 17.12 ready, Redis 7.4.12 replied `PONG`. |
+| `npm audit --audit-level=high` | Exit 0, zero vulnerabilities reported. |
+| Codex config and permissions probe | TOML and trusted-project prompt construction passed. A separate `:workspace` process allowed a workspace write and denied a sibling directory write. A `:read-only` process could read the checkout and denied a write within it. |
+| Windows/production/browser testing | Pending. Playwright registry metadata was reachable. Browser binaries and E2E tests were not installed or executed. |
+
+The three pilot agents inspected the pinned baseline concurrently and performed no project writes. The root observed a live message acknowledgement and a completed reviewer resuming via follow-up. See [EXECUTION_PLAN.md](EXECUTION_PLAN.md) for sourced findings and next-milestone acceptance tests.
