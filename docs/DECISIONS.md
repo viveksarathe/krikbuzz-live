@@ -69,3 +69,10 @@ Redis signals that a match changed. The API reads PostgreSQL for ordered deliver
 - The first over opens at initialization. The simulator gives a newly created cycle a tick before play. Other overs open on the preceding over's first delivery. A manual admin delivery can shorten the window. Lock at the first delivery, including a wide or no-ball. The optional cycle ID protects against stale submissions when supplied.
 - Cancel incomplete or unplayed overs without points. Rank only scored predictions by total points with dense ties and a stable user ID order. Store actual buckets on completed overs, even without guesses. Broadcast a leaderboard snapshot only when points settle.
 - Replace the public cursor hash with fresh server-side random bytes. Unit tests supply explicit draws. A rolled-back delivery may draw again. A committed ball is the authoritative record. The opening window and partial cancellation remain provisional pending organizer confirmation.
+
+## M5 — chat
+
+- Charge valid fan attempts on a live match before moderation, including blocked and unavailable results. Redis TIME and a sorted set keep the ten-second window shared across workers. Reject the sixth attempt with a rounded-up Retry-After value. Redis failure prevents a write.
+- Keep the model call outside the match transaction. Use a three-second limit, one request per admitted attempt and strict JSON validation. Only a true decision can persist. Verify the cycle again under lock after the provider returns. A delayed decision cannot cross a rollover.
+- History is match-wide, newest first. A message UUID anchors the next page. PostgreSQL compares timestamps and IDs without reducing timestamp precision. The provisional default is 30 messages.
+- The adapter uses the [Sarvam Chat Completions API](https://docs.sarvam.ai/api/token-factory/chat-completions). Default example model sarvam-105b-conversations, V2 endpoint, JSON mode. The account quota, model access, price and real moderation accuracy remain unverified.

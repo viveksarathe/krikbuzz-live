@@ -1,10 +1,11 @@
+import { createChatRouter } from './modules/chat/routes.js';
 import { createPredictionRouter } from './modules/predictions/routes.js';
 import { createMatchRouter } from './modules/match/routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/routes.js';
 
-export function createApp({ checkReady, pool, authConfig } = {}) {
+export function createApp({ checkReady, pool, authConfig, redis, moderate } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -28,6 +29,7 @@ export function createApp({ checkReady, pool, authConfig } = {}) {
   if (pool) {
     app.use('/api/matches', createMatchRouter({ pool, authConfig }));
     app.use('/api/matches', createPredictionRouter({ pool, authConfig }));
+    app.use('/api/matches', createChatRouter({ pool, authConfig, redis, moderate }));
   }
   if (pool && authConfig) app.use('/api/auth', createAuthRouter({ pool, authConfig }));
 

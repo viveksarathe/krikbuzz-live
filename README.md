@@ -81,3 +81,9 @@ For the local load check, set TEST_DATABASE_URL to the isolated test database an
 A fan can POST `{innings,over,bucket,cycleId}` to `/api/matches/demo/predictions` with a Bearer token. Use the current snapshot's `predictionOver` and `cycleId`. The cycle ID is optional but protects against rollover. The buckets are `0-5`, `6-10` and `11+`. The first delivery closes the window. A full over scores 10 for an exact guess, 3 for an adjacent bucket and 0 otherwise. Partial overs are cancelled.
 
 GET `/api/matches/demo/predictions/me` returns the current fan's own guesses. GET `/api/matches/demo/leaderboard` is public. A settled over with predictions triggers a WebSocket leaderboard event with a cycle and sequence checkpoint.
+
+## Chat
+
+A fan can POST `{text}` to `/api/matches/demo/chat`. A live match, Redis and configured moderation are required. The default disabled mode rejects writes with 503. To enable the provider after confirming authorization, configure AI_MODE=sarvam and supply the model and key privately on the server. See [Sarvam's API reference](https://docs.sarvam.ai/api/token-factory/chat-completions).
+
+The sixth attempt in ten seconds returns 429 with Retry-After. Moderation rejection returns 422. GET `/api/matches/demo/chat?limit=30` returns approved messages newest first. Pass `nextBefore` as `before` for older messages. Set TEST_REDIS_URL or TEST_REDIS_SOCKET to a disposable Redis for chat integration checks.

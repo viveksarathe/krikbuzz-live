@@ -31,3 +31,7 @@ The implementation agent wrote the hub and replay tests. QA built a separate Web
 ## M4
 
 A native implementation agent wrote the prediction module. QA wrote independent PostgreSQL acceptance cases. The root integrated the windows, timer, random draws and test evidence. No model makes a scoring decision.
+
+## M5
+
+Codex agents implemented and tested chat with separate worktrees. The root added the Sarvam adapter and checked its request and response handling with local HTTP fixtures. The test suite uses injected moderation results. No live request, model output, quota or spending was recorded. Real moderation must be verified against the authorized account before submission.

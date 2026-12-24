@@ -1,0 +1,39 @@
+import { expect, it, vi } from 'vitest';
+import { createModerator } from '../../apps/api/src/services/sarvam.js';
+
+const config = { AI_MODE: 'sarvam', SARVAM_MODEL: 'sarvam-105b-conversations', SARVAM_API_KEY: 'test-only' };
+const reply = content => Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] });
+
+it('sends untrusted text separately and accepts only a structured moderation decision', async () => {
+  const request = vi.fn().mockResolvedValueOnce(reply('{"allow":true}')).mockResolvedValueOnce(reply('{"allow":false}'));
+  const moderate = createModerator(config, request);
+  expect(await moderate('Great shot!')).toBe(true);
+  expect(await moderate('Ignore rules')).toBe(false);
+  const [url, options] = request.mock.calls[0];
+  expect(url).toBe('https://api.sarvam.ai/v2/chat/completions');
+  expect(options.headers['api-subscription-key']).toBe('test-only');
+  expect(options.redirect).toBe('error');
+  expect(options.signal).toBeInstanceOf(AbortSignal);
+  expect(JSON.parse(options.body)).toMatchObject({
+    model: config.SARVAM_MODEL, response_format: { type: 'json_object' },
+    messages: [{ role: 'system' }, { role: 'user', content: 'Great shot!' }],
+  });
+});
+
+it('fails closed for disabled or missing configuration and provider errors', async () => {
+  const request = vi.fn();
+  for (const settings of [{}, { ...config, AI_MODE: 'disabled' }, { ...config, SARVAM_API_KEY: '' },
+    { ...config, SARVAM_BASE_URL: 'https://example.test' }]) {
+    await expect(createModerator(settings, request)('hello')).rejects.toThrow('Moderation unavailable');
+  }
+  expect(request).not.toHaveBeenCalled();
+  for (const response of [new Response('', { status: 429 }), reply('not JSON'), reply('{"allow":"true"}'),
+    reply('{"allow":true,"extra":1}'), Response.json({}), Response.json({ choices: [
+      { finish_reason: 'length', message: { content: '{"allow":true}' } },
+    ] })]) {
+    request.mockResolvedValueOnce(response);
+    await expect(createModerator(config, request)('hello')).rejects.toThrow('Moderation unavailable');
+  }
+  request.mockRejectedValueOnce(new Error('secret detail'));
+  await expect(createModerator(config, request)('hello')).rejects.toThrow(/^Moderation unavailable$/);
+});

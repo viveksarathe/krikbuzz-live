@@ -30,6 +30,15 @@ it('serializes simulator ownership, loses it on disconnect, then resumes with th
       .toEqual([{ status: 'open' }]);
     expect(await sequences()).toEqual([]);
     await opening.stop();
+    // Pool release starts disconnecting the session. Wait for PostgreSQL itself to
+    // release the lock before starting the long-interval leader.
+    await expect.poll(async () => {
+      const { rows } = await pool.query(
+        "SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND granted AND pid = $1",
+        [opening.session.client.processID],
+      );
+      return rows;
+    }).toEqual([]);
     const leader = start(60000);
     await expect.poll(sequences).toEqual(['1']);
     const follower = start();
