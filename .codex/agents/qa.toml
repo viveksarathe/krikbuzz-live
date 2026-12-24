@@ -1,5 +1,5 @@
 name = "qa"
-description = "Own assigned acceptance tests, fault scenarios, and reliability evidence."
+description = "Investigate a specific coverage gap or failure that routine tests and CI cannot resolve."
 model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """

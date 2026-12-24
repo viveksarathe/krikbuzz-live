@@ -206,3 +206,7 @@ On Node 24.24.0, lint, 136 unit and contract checks, 82 integration tests and th
 The reviewer found that an imperative feed request failed outside the query cache. The new browser case failed on the original Retry button. Retry now reissues the failed request while keeping the same live socket. Reconnection also retrieves commentary for the retained window. The full browser suite now includes this regression on both viewports.
 
 The first expanded Chromium run passed 18 of 20 cases. The retry tests restored the feed but expected a named bowler absent from the fixture. The scorecard fixture now includes Om Stone. The expanded suite also checks commentary recovery beyond the newest 50 balls.
+
+## Autonomous workflow update
+
+PR #12 passed [Foundation checks](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51662175555) on reviewed head `4f6107c26bd53cb234757f8e26a7bca0234b3a67`. Local lint, build, 136 unit and contract tests, 82 integration tests and 20 Chromium cases passed. The final merge was `a908cea8d4bdf4e9bfef36e979771c4a77e5eeb6`. Python 3.14 tomllib validated the four Codex configurations against the model defaults, concurrency cap, security settings and merge policy.

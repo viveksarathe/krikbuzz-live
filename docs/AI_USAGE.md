@@ -43,3 +43,7 @@ Codex agents implemented the plan validation and evidence engine and wrote indep
 ## M7
 
 Native agents built the React data layer and independent Playwright cases. The root built the match interface, public scorecard and real local browser scenario. The browser uses fixtures for provider-dependent flows. No Sarvam call or deployment ran.
+
+## Autonomous workflow update
+
+The root updated the agent defaults and policy. Independent review covers the configuration diff and affected workflow. Routine QA uses local tests and CI.
