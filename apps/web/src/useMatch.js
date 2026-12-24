@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { request } from './api.js';
 
@@ -59,12 +59,12 @@ function emptyFeed(id) {
   return { id, cursor: 0, balls: [], commentary: {}, connection: 'Connecting', error: null };
 }
 
-async function getPage(id, until, signal) {
+async function getPage(id, until, signal, sync = false) {
   const since = Math.max(0, until - pageSize);
   const base = '/api/matches/' + encodeURIComponent(id);
   const [history, notes] = await Promise.all([
     request(base + '/balls?since=' + since + '&until=' + until, { signal }),
-    request(base + '/commentary?since=' + since, { signal }),
+    request(base + '/commentary?since=' + (sync ? Math.max(0, until - maxFeed) : since), { signal }),
   ]);
   return { balls: history.balls, commentary: notes.commentary.filter(note => note.ballSeq <= until) };
 }
@@ -81,10 +81,24 @@ function mergeNotes(state, notes) {
 
 function useStream(id, enabled, cache, refresh) {
   const [feed, setFeed] = useState(() => emptyFeed(id));
+  const active = useRef(null);
+  const load = useCallback(async (until, sync = false) => {
+    const signal = active.current?.signal;
+    if (!signal || signal.aborted) return;
+    try {
+      const { balls, commentary } = await getPage(id, until, signal, sync);
+      if (!signal.aborted) setFeed(state => mergeNotes({
+        ...mergeHistory(state, balls), error: null, failedPage: null,
+      }, commentary));
+    } catch (error) {
+      if (!signal.aborted) setFeed(state => ({ ...state, error, failedPage: { until, sync } }));
+    }
+  }, [id]);
   useEffect(() => {
     if (!enabled) return;
     const snapshot = cache.getQueryData(['match', id, '', undefined]);
     const controller = new AbortController();
+    active.current = controller;
     let socket;
     let timer;
     let attempts = 0;
@@ -93,17 +107,6 @@ function useStream(id, enabled, cache, refresh) {
     const update = fn => setFeed(state => state.id === id ? fn(state) : state);
     const connection = value => update(state => ({ ...state, connection: value }));
     setFeed({ ...emptyFeed(id), cursor });
-
-    async function hydrate() {
-      try {
-        const { balls, commentary } = await getPage(id, cursor, controller.signal);
-        if (!controller.signal.aborted) {
-          update(state => mergeNotes({ ...mergeHistory(state, balls), error: null }, commentary));
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) update(state => ({ ...state, error }));
-      }
-    }
 
     function retry() {
       if (controller.signal.aborted) return;
@@ -143,7 +146,7 @@ function useStream(id, enabled, cache, refresh) {
           attempts = 0;
           connection('Live');
           refresh();
-          hydrate();
+          load(cursor, true);
         } else if (event.type === 'commentary') {
           update(state => mergeNotes(state, [event]));
         } else if (event.type === 'chat' || event.type === 'leaderboard') {
@@ -170,19 +173,17 @@ function useStream(id, enabled, cache, refresh) {
       window.removeEventListener('offline', offline);
       socket?.close();
     };
-  }, [id, enabled, cache, refresh]);
+  }, [id, enabled, cache, refresh, load]);
 
   const loadOlder = async () => {
     const until = feed.balls.at(-1)?.seq - 1;
     if (!until || feed.balls.length >= maxFeed) return;
-    try {
-      const { balls, commentary } = await getPage(id, until);
-      setFeed(state => state.id === id ? mergeNotes(mergeHistory(state, balls), commentary) : state);
-    } catch (error) {
-      setFeed(state => state.id === id ? { ...state, error } : state);
-    }
+    await load(until);
   };
-  return { feed: feed.id === id ? feed : emptyFeed(id), loadOlder };
+  const retryPage = () => {
+    if (feed.failedPage) return load(feed.failedPage.until, feed.failedPage.sync);
+  };
+  return { feed: feed.id === id ? feed : emptyFeed(id), loadOlder, retryPage };
 }
 
 export function useMatch(id, session) {
@@ -193,7 +194,7 @@ export function useMatch(id, session) {
     queryKey: endpoint === undefined ? ['match', id] : ['match', id, endpoint],
   }), [cache, id]);
   const refresh = useCallback(() => invalidate(), [invalidate]);
-  const { feed, loadOlder } = useStream(id, enabled, cache, invalidate);
+  const { feed, loadOlder, retryPage } = useStream(id, enabled, cache, invalidate);
   const match = enabled ? mergeSnapshot(snapshot.data, feed.latest) : null;
   const card = useResource(id, '/scorecard', enabled);
   const leaderboard = useResource(id, '/leaderboard', enabled);
@@ -206,6 +207,7 @@ export function useMatch(id, session) {
     card: current(card), leaderboard: current(leaderboard)?.leaderboard ?? [],
     predictions: session?.user.role === 'fan' ? current(predictions)?.predictions ?? [] : [],
     messages: chat.data?.messages ?? [], refresh, loadOlder,
+    retry: () => Promise.all([refresh(), retryPage()]),
     hasOlder: feed.balls.length < maxFeed && (feed.balls.at(-1)?.seq ?? 0) > 1,
     error: snapshot.error ?? feed.error ?? card.error ?? leaderboard.error ?? predictions.error ?? chat.error,
   };

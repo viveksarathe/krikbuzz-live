@@ -17,7 +17,7 @@ function MatchCentre({ id, session, signIn }) {
 
   return <>
     <Scoreboard match={match} connection={connection} session={session} refresh={refresh} />
-    {error && <div className="notice" role="alert">{error.message} <button onClick={refresh}>Retry</button></div>}
+    {error && <div className="notice" role="alert">{error.message} <button onClick={data.retry}>Retry</button></div>}
     <nav aria-label="Match sections">
       {views.map(name => <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</button>)}
     </nav>

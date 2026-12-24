@@ -19,7 +19,7 @@ function delivery(seq, runs) {
   };
 }
 
-async function watch(page, role = 'fan') {
+async function watch(page, role = 'fan', failHistory = false, extra = []) {
   const user = { id: 'fan', name: 'Uma', email: 'fan@example.test', role };
   const token = 'fixture-session';
   const posts = [];
@@ -32,6 +32,7 @@ async function watch(page, role = 'fan') {
       extraType: 'wide', isLegal: false, score: { ...match.score, runs: 5, legalBalls: 1, overs: '0.1', runRate: 30 } },
     { ...delivery(3, 6), batterId: 'ari', nonStrikerId: 'dev', batRuns: 1, totalRuns: 1 },
   ];
+  balls.push(...extra);
   const cursors = [];
   const sockets = [];
   await page.routeWebSocket('**/ws?*', socket => {
@@ -44,6 +45,10 @@ async function watch(page, role = 'fan') {
   await page.route('**/api/**', route => {
     const req = route.request();
     const { pathname, searchParams } = new URL(req.url());
+    if (failHistory && pathname.endsWith('/balls')) {
+      failHistory = false;
+      return route.fulfill({ status: 503, json: { error: { message: 'History unavailable' } } });
+    }
     if (req.method() === 'POST') {
       const data = req.postDataJSON();
       if (pathname === '/api/auth/login') return route.fulfill({ json: { token, user } });
@@ -81,7 +86,9 @@ async function watch(page, role = 'fan') {
       '/api/matches/demo/scorecard': { cycleId, innings: [{
         number: 1, battingTeamId: 'home', bowlingTeamId: 'away',
         players: [{ id: 'ari', name: 'Ari Vale', teamId: 'home', batRuns: 5, ballsFaced: 2, fours: 1,
-          sixes: 0, isOut: false, wickets: 0, runsConceded: 0, bowlingLegalBalls: 0, dots: 0 }],
+          sixes: 0, isOut: false, wickets: 0, runsConceded: 0, bowlingLegalBalls: 0, dots: 0 },
+        { id: 'om', name: 'Om Stone', teamId: 'away', batRuns: 0, ballsFaced: 0, fours: 0,
+          sixes: 0, isOut: false, wickets: 0, runsConceded: 6, bowlingLegalBalls: 2, dots: 0 }],
       }] },
       '/api/matches/demo/balls': { balls: balls.filter(ball => ball.seq > since && ball.seq <= until) },
       '/api/matches/demo/leaderboard': { cycleId, leaderboard: [] },
@@ -222,4 +229,28 @@ test('keeps the message editable after moderation rejection and displays an unsu
   await button(page, 'Ask the Match').click();
   await expect(page.getByText('No recorded weather data.')).toBeVisible();
   await expect(page.getByText(/Evidence through ball/)).toHaveCount(0);
+});
+
+test('retries failed history without reconnecting the live socket', async ({ page }) => {
+  const { sockets } = await watch(page, 'fan', true);
+  await expect(page.getByRole('alert')).toContainText('History unavailable');
+  const connections = sockets.length;
+  await button(page, 'Retry').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('Om Stone to Ari Vale').first()).toBeVisible();
+  expect(sockets.length).toBe(connections);
+});
+
+test('recovers a missed commentary line beyond the newest page on reconnect', async ({ page }) => {
+  const extra = Array.from({ length: 52 }, (_, index) => delivery(index + 4, 6));
+  const { sockets } = await watch(page, 'fan', false, extra);
+  await button(page, 'Older deliveries').click();
+  await expect(page.getByText('0.1 · #1')).toBeVisible();
+  await page.route('**/api/matches/demo/commentary?*', route => {
+    const since = Number(new URL(route.request().url()).searchParams.get('since'));
+    return route.fulfill({ json: { commentary: since < 1
+      ? [{ matchId: 'demo', cycleId, ballSeq: 1, text: 'Late boundary commentary.' }] : [] } });
+  });
+  await sockets.at(-1).close({ code: 1012 });
+  await expect(page.getByText('Late boundary commentary.')).toBeVisible();
 });

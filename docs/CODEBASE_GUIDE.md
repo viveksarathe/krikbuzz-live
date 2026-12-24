@@ -164,7 +164,7 @@ The M6 retry path starts in `services/sarvam.js` where complete preserves HTTP s
 |---|---|
 | apps/web/src/main.jsx and App.jsx | QueryClientProvider supplies the cache. App owns the in-memory session and match choice. MatchCentre selects the visible panel. |
 | apps/web/src/api.js | request builds JSON requests and exposes a safe message on errors. |
-| apps/web/src/useMatch.js | useMatch combines REST resources with useStream. acceptBall checks contiguity. mergeHistory deduplicates recent pages. mergeSnapshot avoids rewinding the score. Reconnect uses the last applied cursor. |
+| apps/web/src/useMatch.js | useMatch combines REST resources with useStream. acceptBall checks contiguity. mergeHistory deduplicates recent pages. mergeSnapshot avoids rewinding the score. Reconnect uses the last applied cursor. load retries failed feed pages and checks late commentary across the retained window. |
 | apps/web/src/Score.jsx | Scoreboard shows rates and an admin action. Feed displays delivery facts with late lines. Scorecard calculates strike rate and economy from persisted counters. |
 | apps/web/src/Fan.jsx | Account signs in or registers. FanPanel submits guesses, messages and questions. Prediction, Rankings and Answer display results and evidence. |
 | apps/web/src/styles.css | Responsive score header, keyboard focus, feed, tables and mobile navigation. |
