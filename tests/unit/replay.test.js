@@ -51,7 +51,7 @@ it('drains arrivals during a blocked read before sync and fills later gaps once'
   pool.query.mockImplementationOnce(async () => ({ rows: [{ id: 'demo', lastSeq: 2, innings: null }] }));
   pool.query.mockImplementationOnce(() => page.promise);
   const socket = connect(1);
-  await vi.waitFor(() => expect(pool.query).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(pool.query.mock.calls.filter(([sql]) => sql.includes('FROM balls'))).toHaveLength(1));
   history.push(ball(3), ball(4));
   publish(4);
   publish(4);
@@ -137,4 +137,31 @@ it('resubscribes and reconciles the lost tail without waiting for the next timer
   await vi.advanceTimersByTimeAsync(0);
   expect(hub.ready()).toBe(true);
   expect(guest.frames).toEqual([{ type: 'sync_complete', lastSeq: 2 }, ball(3)]);
+});
+
+it('lets live and checkpoint clients progress while a shared historical page is blocked', async () => {
+  vi.useFakeTimers();
+  const { pool, history, connect, publish } = setup();
+  const live = connect(2);
+  await vi.advanceTimersByTimeAsync(0);
+  const gate = Promise.withResolvers();
+  const query = pool.query.getMockImplementation();
+  pool.query.mockImplementation(async (sql, args) => {
+    if (sql.includes('FROM balls') && args[1] === 0) await gate.promise;
+    return query(sql, args);
+  });
+  const old = connect(0);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(pool.query.mock.calls.some(([sql, args]) => sql.includes('FROM balls') && args[1] === 0)).toBe(true);
+  history.push(ball(3));
+  publish(3);
+  const checkpoint = connect(3);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(live.frames).toEqual([{ type: 'sync_complete', lastSeq: 2 }, ball(3)]);
+  expect(checkpoint.frames).toEqual([{ type: 'sync_complete', lastSeq: 3 }]);
+  expect(old.frames).toEqual([]);
+  expect(pool.query.mock.calls.filter(([sql, args]) => sql.includes('FROM balls') && args[1] === 0)).toHaveLength(1);
+  gate.resolve();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(old.frames).toEqual([...history, { type: 'sync_complete', lastSeq: 3 }]);
 });

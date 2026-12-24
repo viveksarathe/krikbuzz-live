@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import Redis from 'ioredis';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { advanceDelivery } from '../../apps/api/src/modules/match/service.js';
+import { createPool } from '../../apps/api/src/db/pool.js';
 import { attachRealtime } from '../../apps/api/src/realtime/hub.js';
 import { dispatchBatch } from '../../apps/api/src/realtime/outbox.js';
 import { createTestSchema } from './helpers/postgres.js';
@@ -99,6 +100,44 @@ it('replays only missed balls on reconnect and recovers a lost final publication
     second, third, { type: 'sync_complete', lastSeq: 3 }, fourth,
   ]);
   console.log(JSON.stringify({ since: 1, replayed: 2, reconnectMs, recoveredLostSeq: fourth.seq }));
+});
+
+it('redelivers a published but unacknowledged event after dispatcher restart without repeating the ball', async () => {
+  const guest = connect(0);
+  await expect.poll(() => guest.frames[0]?.data.type).toBe('sync_complete');
+  const ball = await play();
+  const pool = database.pool;
+  // Stop the first dispatcher precisely after the Redis publish and before the acknowledgement.
+  const failed = {
+    query(sql, values) {
+      if (sql.includes('SET published_at')) throw new Error('Lost dispatcher before acknowledgement');
+      return pool.query(sql, values);
+    },
+  };
+  const notifications = [];
+  async function record(event) {
+    notifications.push(event.eventId);
+    await publish(event);
+  }
+  await expect(dispatchBatch(failed, record)).rejects.toThrow('Lost dispatcher');
+  await expect.poll(() => guest.frames.length).toBe(2);
+  const { rows: [pending] } = await pool.query('SELECT * FROM outbox_events');
+  expect(pending).toMatchObject({ published_at: null, lease_token: expect.any(String) });
+  await pool.query("UPDATE outbox_events SET lease_until = now() - interval '1 second'");
+  const restarted = createPool({ DATABASE_URL: pool.options.connectionString });
+  try {
+    await dispatchBatch(restarted, record);
+    expect(notifications).toEqual([pending.id, pending.id]);
+    await expect(pool.query('SELECT published_at FROM outbox_events'))
+      .resolves.toMatchObject({ rows: [{ published_at: expect.any(Date) }] });
+    const next = await play();
+    await dispatchBatch(restarted, publish);
+    await expect.poll(() => guest.frames.map(frame => frame.data)).toEqual([
+      { type: 'sync_complete', lastSeq: 0 }, ball, next,
+    ]);
+  } finally {
+    await restarted.end();
+  }
 });
 
 function measure(guests, committed) {
