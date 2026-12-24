@@ -45,3 +45,29 @@ export async function readBalls(pool, matchId, since, through, limit = 250) {
   [matchId, since, through, limit]);
   return rows.map(row => row.event_payload);
 }
+
+export async function readScorecard(pool, matchId) {
+  const { rows } = await pool.query(`
+    SELECT m.current_cycle_id AS "cycleId", i.number, i.batting_team_id AS "battingTeamId",
+      i.bowling_team_id AS "bowlingTeamId", p.id, p.name, p.team_id AS "teamId",
+      s.bat_runs AS "batRuns", s.balls_faced AS "ballsFaced", s.fours, s.sixes, s.is_out AS "isOut",
+      s.wickets, s.runs_conceded AS "runsConceded", s.bowling_legal_balls AS "bowlingLegalBalls", s.dots
+    FROM matches m
+    LEFT JOIN innings i ON i.cycle_id = m.current_cycle_id AND i.status <> 'scheduled'
+    LEFT JOIN player_stats s ON s.cycle_id = i.cycle_id AND s.innings = i.number
+    LEFT JOIN players p ON p.id = s.player_id
+    WHERE m.id = $1 ORDER BY i.number, p.id`, [matchId]);
+  if (!rows.length) return null;
+  const innings = [];
+  for (const { number, battingTeamId, bowlingTeamId, ...player } of rows) {
+    if (!number) continue;
+    if (innings.at(-1)?.number !== number) {
+      innings.push({ number, battingTeamId, bowlingTeamId, players: [] });
+    }
+    if (player.id) {
+      delete player.cycleId;
+      innings.at(-1).players.push(player);
+    }
+  }
+  return { cycleId: rows[0].cycleId, innings };
+}

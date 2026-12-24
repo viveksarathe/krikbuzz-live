@@ -1,0 +1,30 @@
+# Krikbuzz Live walkthrough
+
+## Prepare a local session
+
+Follow the [setup](../README.md) with an isolated demo database and Redis. Run the web and API with `npm run dev`, then start `npm run dev:sim` and `npm run dev:outbox` in separate terminals. Use a guest window and a fan account. Use an existing admin only for manual simulation. For a local run with AI disabled, show the refusal paths and the controlled provider tests. Use the live provider and `npm run dev:ai` only after access, quota and spending approval.
+
+## Twenty-minute demonstration
+
+| Time | Action and explanation |
+|---|---|
+| 0–2 min | Open the match as a guest. Show the score, feed, team names and connection status. The API serves the snapshot, and the socket starts from its last sequence. |
+| 2–5 min | Open Scorecard and point to the batter and bowler figures. In `tests/integration/delivery.test.js`, follow four, wide, single. The total is six, the legal count is two, and the cursor is three. Explain how strike and free hits survive restart. |
+| 5–9 min | Go offline in one window and keep another live. Return online and compare the feed. The last applied cursor determines which balls replay. Open the [load report](m3-load-fixed.json) and explain the local timing method. |
+| 9–12 min | Sign in as a fan and choose a range for the open over. Show the pending guess, first-delivery lock, points and tied ranks. A wide closes the window. Show `tests/integration/predictions.test.js` if the current over ends early. |
+| 12–14 min | Show chat history. With authorized moderation, demonstrate a harmless message and the sixth attempt limit. Otherwise use the injected approval and refusal cases in `tests/integration/chat.test.js`. |
+| 14–17 min | Show late commentary and Ask evidence. With authorized access, ask for the innings score and then an unrelated forecast. The model chooses a plan, while the server computes the answer. Without authorization, demonstrate the fixtures in `tests/integration/ask.test.js` and `commentary.test.js`. |
+| 17–19 min | Trace `advanceDelivery` and `dispatchBatch`. Explain how a failed acknowledgment leaves a lease, why notification retries can duplicate, and how the hub uses the durable sequence. Show the blocked replay regression. |
+| 19–20 min | Explain the single simulator, the limits of a loopback test, and remaining provider, deployment and submission checks. Use the [test report](TEST_REPORT.md) to distinguish measured outcomes from goals. |
+
+## Reproduce the evidence
+
+Run `npm test`, `npm run test:integration`, `npm run test:e2e` and `npm run test:load` with the test configuration described in the README. Use an isolated test database and test Redis. The browser tests have both network fixtures and a real local API path. The load test uses one local replica and a shared clock. The stored measurement includes time between creating the event timestamp and committing the transaction.
+
+## Questions to practice
+
+- Why can a wide advance the sequence without advancing the over? Sequence tracks every delivery. Overs count only legal balls.
+- Why must the timer and admin use the same transaction? They share the match lock and see the preceding writer's committed lineup and sequence.
+- How does the server recover a missed Redis notification? The room checks PostgreSQL periodically and fills from the last sent sequence.
+- What keeps an answer grounded? The API pins a cycle and sequence before planning, validates the plan and calculates from committed records only.
+- What would you measure before scaling? Database pool usage, outbox age, queue backlog, socket buffers, event-loop lag, per-client latency and provider quota.

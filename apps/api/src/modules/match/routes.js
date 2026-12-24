@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { authenticate, requireRole } from '../../middleware/auth.js';
 import { advanceDelivery } from './service.js';
 import { chooseDelivery } from './generator.js';
-import { readBalls, readMatches } from './reads.js';
+import { readBalls, readMatches, readScorecard } from './reads.js';
 
 const cursor = z.string().regex(/^[0-9]+$/).transform(Number).pipe(z.int().nonnegative());
 const emptyBody = z.strictObject({}).optional();
@@ -24,16 +24,22 @@ export function createMatchRouter({ pool, authConfig }) {
     const [match] = await readMatches(pool, req.params.id);
     return match ? res.json(match) : missing(res);
   });
+  router.get('/:id/scorecard', async (req, res) => {
+    const card = await readScorecard(pool, req.params.id);
+    return card ? res.json(card) : missing(res);
+  });
   router.get('/:id/balls', async (req, res) => {
     const since = cursor.safeParse(req.query.since ?? '0');
-    if (!since.success) {
+    const until = cursor.safeParse(req.query.until ?? String(Number.MAX_SAFE_INTEGER));
+    if (!since.success || !until.success) {
       return res.status(400).json({ error: { code: 'INVALID_SINCE', message: 'Expected a nonnegative safe integer' } });
     }
     const [match] = await readMatches(pool, req.params.id);
     if (!match) return missing(res);
-    if (since.data >= match.lastSeq) return res.json({ balls: [] });
+    const lastSeq = Math.min(until.data, match.lastSeq);
+    if (since.data >= lastSeq) return res.json({ balls: [] });
     res.type('json');
-    return pipeline(historyChunks(pool, match, since.data), res);
+    return pipeline(historyChunks(pool, { id: match.id, lastSeq }, since.data), res);
   });
   if (authConfig) {
     router.post('/:id/simulate', authenticate({ pool, authConfig }), requireRole('admin'), async (req, res) => {

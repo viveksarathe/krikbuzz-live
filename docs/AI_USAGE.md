@@ -39,3 +39,7 @@ Codex agents implemented and tested chat with separate worktrees. The root added
 ## M6
 
 Codex agents implemented the plan validation and evidence engine and wrote independent acceptance tests. The root integrated the [Sarvam adapter](https://docs.sarvam.ai/api/token-factory/chat-completions) and BullMQ worker. All provider decisions in the tests are controlled fixtures. The database source label in these disposable schemas exercises the production write path. No live model request, generated sample, token cost or quota was verified.
+
+## M7
+
+Native agents built the React data layer and independent Playwright cases. The root built the match interface, public scorecard and real local browser scenario. The browser uses fixtures for provider-dependent flows. No Sarvam call or deployment ran.

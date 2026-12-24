@@ -91,3 +91,9 @@ The sixth attempt in ten seconds returns 429 with Retry-After. Moderation reject
 ## Ask and commentary
 
 Authenticated fans can POST `{question}` to `/api/matches/demo/ask`. A successful response includes `answer`, `status`, `asOfSeq`, `cycleId` and `evidence`. Unsupported queries return empty evidence. With a configured and authorized provider, start `npm run dev:ai` separately to process pending commentary. Guests can retrieve lines from `/api/matches/demo/commentary?since=0` and follow `nextSince` when present. Live updates reference `ballSeq`. The default provider mode is disabled.
+
+## Match centre and walkthrough
+
+Open the Vite page at `http://localhost:5173` after the API, simulator and dispatcher start. The score remains visible while the socket reconnects. The feed loads 50 recent deliveries and retains up to 250. GET `/api/matches/demo/scorecard` serves current-cycle player figures. Ball history accepts an optional inclusive `until` in addition to exclusive `since`.
+
+Run `npx playwright install chromium --only-shell` and `npm run test:e2e` for the browser checks. Set both TEST_DATABASE_URL and TEST_REDIS_URL or TEST_REDIS_SOCKET for the real API and database scenarios. See the [walkthrough](docs/DEMO.md), [codebase guide](docs/CODEBASE_GUIDE.md) and [test report](docs/TEST_REPORT.md).

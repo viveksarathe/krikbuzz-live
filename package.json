@@ -3,8 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.20" },
-  "workspaces": ["apps/*", "packages/*"],
+  "engines": {
+    "node": ">=22.20"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
     "dev:ai": "node --env-file-if-exists=.env apps/api/src/ai-worker.js",
@@ -17,6 +22,7 @@
     "db:seed": "node --env-file-if-exists=.env database/seeds/demo.js",
     "db:seed:admin": "node --env-file-if-exists=.env database/seeds/admin.js",
     "test": "vitest run tests/unit tests/contract",
+    "test:e2e": "playwright test",
     "test:load": "KRIKBUZZ_LOAD=1 vitest run tests/integration/realtime.test.js",
     "test:integration": "vitest run --dir tests/integration",
     "test:contract": "vitest run tests/contract",
@@ -25,11 +31,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.2.1",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^16.5.0",
     "supertest": "^7.1.4",
+    "vite": "^7.3.8",
     "vitest": "^4.0.0"
   }
 }

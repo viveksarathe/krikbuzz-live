@@ -133,3 +133,18 @@ it('streams the complete history across database pages and cycle boundaries', as
   const history = await request(app).get(match + '/balls?since=0').expect(200);
   expect(history.body.balls).toEqual(committed);
 }, 30000);
+
+it('serves the current scorecard and bounds older feed pages by an inclusive cursor', async () => {
+  const first = await play({ batRuns: 4, boundary: 4 });
+  const wide = await play({ extraType: 'wide', extraRuns: 1 });
+  await play({ batRuns: 1 });
+  await request(app).get(match + '/balls?since=1&until=2').expect(200, { balls: [wide] });
+  await request(app).get(match + '/balls?until=-1').expect(400);
+  await request(app).get('/api/matches/missing/scorecard').expect(404);
+  const { body } = await request(app).get(match + '/scorecard').expect(200);
+  expect(body.cycleId).toBe(first.cycleId);
+  expect(body.innings[0].players).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: first.batterId, name: 'Ari Vale', batRuns: 5, ballsFaced: 2, fours: 1 }),
+    expect.objectContaining({ id: first.bowlerId, runsConceded: 6, bowlingLegalBalls: 2 }),
+  ]));
+});
