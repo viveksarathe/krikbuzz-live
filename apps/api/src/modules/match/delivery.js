@@ -1,4 +1,5 @@
 import { listSquadPlayers, insertOpeningOver } from './repository.js';
+import { settleOver } from '../predictions/service.js';
 import { scoreDelivery } from './scoring.js';
 import {
   lockPlayingState, insertBall, saveInnings, saveOver, applyStats, startChase,
@@ -63,7 +64,8 @@ async function transition(client, event, innings, batters, bowlers) {
   } else if (event.inningsCompleted) {
     await startChase(client, cycleId, innings.runs + 1, bowlers.map(p => p.id), selectBowler(batters, 1));
     await insertOpeningOver(client, cycleId, 2);
-  } else if (event.overCompleted) {
+  } else if (event.over < 20 && (event.deliveryInOver === 1 || event.overCompleted)) {
+    // Older matches may have started this over before previews were introduced.
     await insertOpeningOver(client, cycleId, innings.number, event.over + 1);
   }
 }
@@ -95,6 +97,7 @@ export async function commitDelivery(client, match, seq, chooseDelivery) {
   await insertBall(client, event);
   await saveInnings(client, cycleId, seq, innings);
   await saveOver(client, cycleId, innings.number, seq, over);
+  if (event.overCompleted || event.inningsCompleted) await settleOver(client, event, over);
   await applyStats(client, cycleId, innings.number, result.deltas.playerStats);
   await transition(client, event, innings, batters, bowlers);
   await advanceCursor(client, event);

@@ -94,6 +94,7 @@ it('locks on an opening wide and restores a free hit across a restart and anothe
   await expect(pool.query('SELECT * FROM overs ORDER BY over_no')).resolves.toMatchObject({ rows: [
     { status: 'completed', runs: 9, legal_balls: 6, final_seq: '9' },
     { status: 'locked', runs: 0, legal_balls: 1, first_seq: '10' },
+    { status: 'open', over_no: 3, first_seq: null },
   ] });
   await expect(pool.query('SELECT * FROM player_stats WHERE is_out')).resolves.toMatchObject({ rows: [
     { player_id: rows[9].batter_id },
@@ -185,6 +186,7 @@ it('switches sides after ten wickets, ends a chase early and rolls over without 
   await expect(pool.query('SELECT * FROM overs ORDER BY innings, over_no')).resolves.toMatchObject({ rows: [
     { status: 'completed', final_seq: '6' },
     { status: 'cancelled', final_seq: '10', legal_balls: 4 },
+    { status: 'cancelled', innings: 1, over_no: 3, first_seq: null },
     { status: 'open', innings: 2, over_no: 1 },
   ] });
 

@@ -58,7 +58,7 @@ Stage 1 is ready for owner review before work starts on the scoring engine.
 
 ## Follow a local demo
 
-After migrating and seeding, run `npm run dev:sim` in a second terminal. The standalone worker starts immediately. The default interval is 2000 ms. Stop it with Ctrl+C and restart to resume from the database. Use these public reads against the local API.
+After migrating and seeding, run `npm run dev:sim` in a second terminal. The standalone worker opens a new cycle before its first delivery. The default interval is 2000 ms. Stop it with Ctrl+C and restart to resume from the database. Use these public reads against the local API.
 
 ```sh
 curl http://127.0.0.1:3000/api/matches
@@ -75,3 +75,9 @@ An admin can POST an empty JSON object with a Bearer token to `/api/matches/demo
 Run `npm run dev:outbox` in another terminal with the API and simulator. The dispatcher publishes committed events through Redis. Guests can connect to `/ws?matchId=demo&since=0` and resume from the last applied sequence. The server sends ordered balls, then `sync_complete`, then live updates. A future cursor produces a resync error. The API can reconcile from PostgreSQL while Redis is unavailable, with readiness degraded.
 
 For the local load check, set TEST_DATABASE_URL to the isolated test database and TEST_REDIS_URL or TEST_REDIS_SOCKET to a dedicated test Redis. Run `npm run test:load`. Set KRIKBUZZ_COMMIT to the tested SHA and KRIKBUZZ_REPORT to a new JSON file path to save the measurements. See [the guide](docs/CODEBASE_GUIDE.md) for the walkthrough.
+
+## Predictions
+
+A fan can POST `{innings,over,bucket,cycleId}` to `/api/matches/demo/predictions` with a Bearer token. Use the current snapshot's `predictionOver` and `cycleId`. The cycle ID is optional but protects against rollover. The buckets are `0-5`, `6-10` and `11+`. The first delivery closes the window. A full over scores 10 for an exact guess, 3 for an adjacent bucket and 0 otherwise. Partial overs are cancelled.
+
+GET `/api/matches/demo/predictions/me` returns the current fan's own guesses. GET `/api/matches/demo/leaderboard` is public. A settled over with predictions triggers a WebSocket leaderboard event with a cycle and sequence checkpoint.

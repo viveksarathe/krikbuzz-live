@@ -26,3 +26,7 @@ PR #6 landed at `36a0c8d51c30bd2ce94ca2ef21fd7ee32c816f08`. The reviewed head `6
 Guests can discover the fixture, read its current score and recover every committed delivery. The simulation process and admin action both call the M2.3 service. Local results are in TEST_REPORT.md and the integration gate is in EXECUTION_PLAN.md.
 
 PR #7 merged at `ac3b20f6266f81ffd68f03afdd68a26df6e6d5da`. The single simulator and REST API now feed the M3 dispatcher and WebSocket hub. See the execution checkpoint for integration status.
+
+## M3 and M4
+
+PR #8 merged the dispatcher and ordered replay into main. M4 adds fan predictions, private prediction history and a public leaderboard. The implementation and tests are on m4-predictions. Use EXECUTION_PLAN.md for integration status.

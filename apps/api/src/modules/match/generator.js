@@ -1,10 +1,13 @@
-import { createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
-// The cycle UUID varies the game. A retry at the same cursor repeats the draw.
-export function chooseDelivery({ innings, over }, cursor = { innings, over }) {
+// Public match identifiers must not reveal future outcomes.
+export function chooseDelivery(state) {
+  return fromDraw(state, randomBytes(2));
+}
+
+export function fromDraw({ innings, over }, [draw, dismissal]) {
   const { strikerId, nonStrikerId, bowlerId, target, runs, freeHitPending } = innings;
   const delivery = { batterId: strikerId, nonStrikerId, bowlerId, batRuns: 0, extraRuns: 0, extraType: 'none' };
-  const [draw, dismissal] = createHash('sha256').update(JSON.stringify(cursor)).digest();
 
   // Two penalty deliveries per over at most, so a cycle always advances.
   if (draw < 12 && over.deliveries - over.legalBalls < 2) {

@@ -7,7 +7,9 @@ export async function readMatches(pool, matchId = null) {
       c.current_innings AS innings, c.winner_team_id AS "winnerTeamId",
       i.batting_team_id AS "battingTeamId", i.runs, i.wickets, i.extras,
       i.legal_balls, c.target, i.striker_id AS "strikerId",
-      i.non_striker_id AS "nonStrikerId", i.bowler_id AS "bowlerId"
+      i.non_striker_id AS "nonStrikerId", i.bowler_id AS "bowlerId",
+      (SELECT over_no FROM overs o WHERE o.cycle_id = c.id AND o.innings = i.number
+        AND o.status = 'open' ORDER BY over_no LIMIT 1) AS "predictionOver"
     FROM matches m
     JOIN teams h ON h.id = m.home_team_id
     JOIN teams a ON a.id = m.away_team_id
@@ -33,7 +35,7 @@ function toSnapshot(row) {
     requiredRate: target && status === 'live' && legalBalls < 120 ? 6 * (target - runs) / (120 - legalBalls) : null,
   };
   return { id, status, teams, cycleId, lastSeq, innings, battingTeamId, strikerId, nonStrikerId,
-    bowlerId, winnerTeamId, score };
+    bowlerId, winnerTeamId, score, predictionOver: row.predictionOver ?? null };
 }
 
 export async function readBalls(pool, matchId, since, through, limit = 250) {
