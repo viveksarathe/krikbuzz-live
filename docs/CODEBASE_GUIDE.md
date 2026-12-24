@@ -28,7 +28,7 @@
 
 ## Pure delivery scoring (M2.2)
 
-The scorer is in `apps/api/src/modules/match/scoring.js`. Its current caller is `tests/unit/scoring.test.js`. M2.3 will adapt locked database rows to this interface.
+The scorer is in `apps/api/src/modules/match/scoring.js`. Its current caller is `tests/unit/scoring.test.js`. M2.3 adapts locked database rows to this interface.
 
 | Function | Caller | Inputs and output | Responsibility |
 |---|---|---|---|
@@ -63,6 +63,16 @@ Pending free hits survive wides and repeated no-balls. The next legal delivery c
 
 A no-ball with byes or leg-byes would require two extra classifications, which the `balls.extra_type` column cannot represent. Mixed extras, run-outs, other dismissal types, overthrows, short runs, and independent penalty awards are outside this model. Boundary credit and free-hit state have no dedicated columns and can be stored in the existing post-ball `event_payload` for replay and restart.
 
-Write the top-level boolean `balls.event_payload.freeHitPending` on every committed delivery using `result.nextState.innings.freeHitPending`. It describes the **next** delivery. Restore it from the highest-sequence committed ball in the same match, cycle, and innings, across all overs. Initialize it to `false` when that innings has no deliveries. A missing or non-boolean field on an existing ball is incomplete persisted state. The scorer's unit suite verifies that a boolean from this payload can initialize an empty over. Database restoration will be covered in M2.3.
+Write the top-level boolean `balls.event_payload.freeHitPending` on every committed delivery using `result.nextState.innings.freeHitPending`. It describes the **next** delivery. Restore it from the highest-sequence committed ball in the same match, cycle, and innings, across all overs. Initialize it to `false` when that innings has no deliveries. A missing or non-boolean field on an existing ball is incomplete persisted state. The scorer's unit suite verifies that a boolean from this payload can initialize an empty over. The delivery integration suite checks restoration using a fresh connection pool.
 
 M2.3 must load the current cycle, innings, over, roster and player eligibility under the match lock. It must recover the over's previous delivery position and pending free-hit state, then call the scorer. Only the transaction allocates `matches.last_seq + 1`. It must commit the ball, canonical replay payload, counter changes, state transitions, and outbox together. The caller selects the next bowler, creates the next over, closes partial overs, handles the innings switch or match result, and supplies any upcoming chase target. The scorer reports a partial over as incomplete even when the innings is finished.
+
+## M2.3 — follow one delivery
+
+1. In `match/service.js`, `advanceDelivery` calls `initializeLockedMatch` inside the same transaction as the ball. The second writer waits at the match row before reading the next batter or sequence. An unsafe JSON sequence aborts the transaction.
+2. In `delivery-repository.js`, `lockPlayingState` reads the current innings, over and latest delivery. In `delivery.js`, `hydrate` restores delivery position and free-hit state. The chooser gets a copy. `scoreDelivery` validates the outcome against the original state.
+3. `makeEvent` freezes the post-ball score for replay. `insertBall`, `saveInnings`, `saveOver` and `applyStats` persist the same result. The first wide locks predictions even though the legal ball count stays at zero.
+4. `transition` uses `selectBowler`, `insertOpeningOver` in repository.js, `startChase` and `finishCycle` at boundaries. The target is one more than the first innings score. `determineWinner` compares the chase with that target.
+5. `advanceCursor` saves the new sequence. `enqueueBall` stores the same event for later publication. A failure here rolls back every earlier write. Show the deferred-trigger case in delivery.test.js to demonstrate the retry.
+
+Walkthrough questions: Why lock before choosing? Why does a wide lock the over? Where does a free hit survive a restart? How does a tie differ from an unfinished cycle? What happens if the final outbox write fails?

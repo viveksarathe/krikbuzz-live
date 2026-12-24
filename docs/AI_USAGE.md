@@ -15,3 +15,7 @@ During M2.2 review, Codex reproduced the restored free-hit validation failure wi
 ## Autonomous setup pilot
 
 Three native Codex agents ran concurrently against the verified M2.2 base. Architecture and implementation boundaries, independent static review, and QA coverage were separate read-only tasks. The root checked findings against source, sent a message while the architecture agent was running, and resumed the completed reviewer with a follow-up. The pilot did not implement M2.3 or call Sarvam.
+
+## M2.3
+
+Codex coordinated native implementation and independent QA in separate worktrees. The implementation used the existing scorer and schema. QA wrote SQL assertions and injected a commit-time failure in a disposable schema. The orchestrator integrated the tests, fixed lint, ran the suites and wrote the walkthrough. No model-provider requests were needed for scoring.
