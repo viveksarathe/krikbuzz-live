@@ -10,7 +10,7 @@
 
 **M4 merged.** [PR #9](https://github.com/viveksarathe/krikbuzz-live/pull/9) landed at `76c6844e67272c4a471bdc1a416b61fcbe6075e8` after independent review of `5b6b484e3c91d90a3c62161b4a3406e55d502ca3` and [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51559509894). The merge tree matched.
 
-**M5 chat** starts from that merge on m5-moderated-chat in /private/tmp/kl-m5. Preserve earlier worktrees. QA works in /private/tmp/kl-qa5. Verify genuine Redis and PostgreSQL with local moderation fixtures. Confirm review and exact-head CI before merging. Live provider use requires separate authorization. Next is M6 commentary and grounded Q&A.
+**M5 chat** starts from that merge on m5-moderated-chat in /private/tmp/kl-m5. Preserve earlier worktrees. QA works in /private/tmp/kl-qa5. PR #10 is open. The first PR run failed on simulator restart timing. A test fix waits for observable advisory lock release. Verify genuine Redis and PostgreSQL with local moderation fixtures. Confirm review and exact-head CI before merging. Live provider use requires separate authorization. Next is M6 commentary and grounded Q&A.
 
 Effective session: workspace-write with restricted network and managed approval. The setup profiles are checked in. Native delegation uses inherited model settings and explicit role instructions. This session did not expose a runtime model/effort readback or custom-role selector. QA writes tests separately, implementation owns the match module, and review is read-only by instruction.
 
