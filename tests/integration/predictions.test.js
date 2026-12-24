@@ -210,3 +210,22 @@ it('rolls back settlement when writing the leaderboard fails, then scores once o
   const { rows } = await database.pool.query("SELECT payload FROM outbox_events WHERE event_type = 'leaderboard'");
   expect(rows).toEqual([{ payload: { matchId: 'demo', asOfSeq: 6, ...result } }]);
 });
+
+it('opens the next window when resuming an over started before prediction previews existed', async () => {
+  // Model an older writer that created no preview when the first ball landed.
+  await database.pool.query(`
+    CREATE FUNCTION skip_preview() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.over_no = 2 AND EXISTS (SELECT 1 FROM overs WHERE over_no = 1 AND status = 'locked') THEN
+        RETURN NULL;
+      END IF;
+      RETURN NEW;
+    END;
+    $$;
+    CREATE TRIGGER skip_preview BEFORE INSERT ON overs FOR EACH ROW EXECUTE FUNCTION skip_preview()`);
+  await play();
+  expect((await database.pool.query('SELECT over_no FROM overs')).rows).toEqual([{ over_no: 1 }]);
+  for (let i = 0; i < 5; i++) await play();
+  await predict(await user('Fan'), { over: 2 }).expect(201);
+  expect(await play()).toMatchObject({ over: 2, seq: 7, deliveryInOver: 1 });
+});

@@ -119,7 +119,7 @@ Read `predictionOver` and `cycleId` from the match snapshot. As a fan, submit th
 | predictions/service.js | submitPrediction takes the same match lock as scoring. settleOver cancels partials and awards points before the delivery commits. |
 | predictions/repository.js | lockWindow checks the live innings and open row. insertPrediction uses the unique constraint. readPredictions filters by user. readLeaderboard computes dense ranks. scorePredictions updates pending rows once. cancelRemaining closes future windows. enqueueLeaderboard records the public snapshot at the ball sequence. |
 | predictions/rules.js | bucketForRuns uses the total including extras. predictionPoints maps the distance between buckets to 10, 3 or 0. |
-| match/delivery.js, repository.js and reads.js | transition opens the next over on the first delivery. insertOpeningOver tolerates an existing row. readMatches reports the open over at the same checkpoint as the score. |
+| match/delivery.js, repository.js and reads.js | transition opens the next over on the first delivery and checks again at completion to support older matches. insertOpeningOver tolerates an existing row. readMatches reports the open over at the same checkpoint as the score. |
 | match/simulator.js and generator.js | runSimulator gives a new cycle an opening tick. chooseDelivery uses server-side random bytes. fromDraw maps the draw to a valid outcome. |
 | tests/unit/predictions.test.js and tests/integration/predictions.test.js | Check scoring boundaries, permissions and transaction races. Updated delivery and simulator tests verify the extra window and ownership. |
 

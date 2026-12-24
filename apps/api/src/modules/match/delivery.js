@@ -64,7 +64,8 @@ async function transition(client, event, innings, batters, bowlers) {
   } else if (event.inningsCompleted) {
     await startChase(client, cycleId, innings.runs + 1, bowlers.map(p => p.id), selectBowler(batters, 1));
     await insertOpeningOver(client, cycleId, 2);
-  } else if (event.deliveryInOver === 1 && event.over < 20) {
+  } else if (event.over < 20 && (event.deliveryInOver === 1 || event.overCompleted)) {
+    // Older matches may have started this over before previews were introduced.
     await insertOpeningOver(client, cycleId, innings.number, event.over + 1);
   }
 }
