@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import { attachRealtime } from './realtime/hub.js';
 import { createApp } from './app.js';
 import { readAuthConfig, readConfig } from './config.js';
 import { createPool } from './db/pool.js';
@@ -17,7 +18,7 @@ const app = createApp({
   pool,
   authConfig,
   checkReady: async () => {
-    if (!redis || redis.status !== 'ready') return false;
+    if (!redis || redis.status !== 'ready' || !hub.ready()) return false;
     const [, pong] = await Promise.all([pool.query('SELECT 1'), redis.ping()]);
     return pong === 'PONG';
   }
@@ -26,11 +27,17 @@ const server = app.listen(config.PORT, '127.0.0.1', () => {
   console.log('Krikbuzz API listening on http://127.0.0.1:' + config.PORT);
 });
 
+const subscriber = redis?.duplicate({ lazyConnect: false, enableOfflineQueue: true });
+subscriber?.on('error', () => console.error('Redis subscription failed'));
+const hub = attachRealtime(server, { pool, subscriber, origin: config.APP_ORIGIN });
+
 let stopping = false;
 async function stop() {
   if (stopping) return;
   stopping = true;
   const deadline = setTimeout(() => process.exit(1), 10000).unref();
+  hub.close();
+  subscriber?.disconnect();
   server.close(async () => {
     redis?.disconnect();
     await pool.end();
