@@ -1,5 +1,5 @@
 import { chooseDelivery } from './generator.js';
-import { advanceDelivery } from './service.js';
+import { advanceDelivery, initializeMatch } from './service.js';
 
 function pause(ms, signal) {
   return new Promise(resolve => {
@@ -50,6 +50,7 @@ export async function runSimulator(pool, {
 }) {
   let leader;
   let retryMs = intervalMs;
+  let needsOpening = true;
   try {
     while (!signal.aborted) {
       const started = performance.now();
@@ -58,8 +59,15 @@ export async function runSimulator(pool, {
         leader ??= await tryLead(pool);
         if (signal.aborted) break;
         if (leader) {
-          const event = await advanceDelivery(leader, 'demo', chooseDelivery);
-          if (!event) throw new Error('Seed the demo before running the simulator');
+          // A new cycle gets one full tick for opening-over predictions.
+          const opening = needsOpening && await initializeMatch(leader, 'demo');
+          if (needsOpening && !opening) throw new Error('Seed the demo before running the simulator');
+          needsOpening = false;
+          if (!opening?.created) {
+            const event = await advanceDelivery(leader, 'demo', chooseDelivery);
+            if (!event) throw new Error('Seed the demo before running the simulator');
+            if (event.cycleCompleted) await initializeMatch(leader, 'demo');
+          }
         }
         retryMs = intervalMs;
         const elapsed = performance.now() - started;
@@ -67,6 +75,7 @@ export async function runSimulator(pool, {
       } catch (error) {
         leader?.close();
         leader = null;
+        needsOpening = true;
         onError(error);
         delay = retryMs;
         retryMs = Math.min(8000, retryMs * 2);

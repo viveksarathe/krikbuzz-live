@@ -25,6 +25,11 @@ it('serializes simulator ownership, loses it on disconnect, then resumes with th
       return worker;
     };
     const sequences = async () => (await pool.query('SELECT seq FROM balls ORDER BY seq')).rows.map(row => row.seq);
+    const opening = start(60000);
+    await expect.poll(async () => (await pool.query('SELECT status FROM overs')).rows)
+      .toEqual([{ status: 'open' }]);
+    expect(await sequences()).toEqual([]);
+    await opening.stop();
     const leader = start(60000);
     await expect.poll(sequences).toEqual(['1']);
     const follower = start();
@@ -37,7 +42,10 @@ it('serializes simulator ownership, loses it on disconnect, then resumes with th
     await expect.poll(lockOwners).toEqual([{ pid: leader.session.client.processID }]);
     await leader.session.client.end();
     await leader.stop();
-    await expect.poll(lockOwners).toEqual([{ pid: follower.session.client.processID }]);
+    await expect.poll(async () => {
+      const owners = await lockOwners();
+      return owners.length === 1 && owners[0].pid === follower.session.client.processID;
+    }).toBe(true);
     await expect.poll(async () => (await sequences()).length).toBeGreaterThanOrEqual(2);
     await follower.stop();
     const history = await sequences();

@@ -63,3 +63,9 @@
 ## M3 — delivery and replay
 
 Redis signals that a match changed. The API reads PostgreSQL for ordered delivery, even for live clients. The extra query protects against duplicate and out-of-order notifications. Periodic reconciliation covers the final missed publish. A shared channel carries match IDs and the hub filters local rooms. Non-ball events use event IDs and require separate history on reconnect. The dispatcher leases batches for 15 seconds and bounds retries at 32 seconds. An ambiguous failure after publish can cause a duplicate notification.
+
+## M4 — prediction windows
+
+- The first over opens at initialization. The simulator gives a newly created cycle a tick before play. Other overs open on the preceding over's first delivery. A manual admin delivery can shorten the window. Lock at the first delivery, including a wide or no-ball. The optional cycle ID protects against stale submissions when supplied.
+- Cancel incomplete or unplayed overs without points. Rank only scored predictions by total points with dense ties and a stable user ID order. Store actual buckets on completed overs, even without guesses. Broadcast a leaderboard snapshot only when points settle.
+- Replace the public cursor hash with fresh server-side random bytes. Unit tests supply explicit draws. A rolled-back delivery may draw again. A committed ball is the authoritative record. The opening window and partial cancellation remain provisional pending organizer confirmation.

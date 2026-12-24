@@ -27,3 +27,7 @@ The implementation agent wrote the timer and generator. QA wrote HTTP cases inde
 ## M3
 
 The implementation agent wrote the hub and replay tests. QA built a separate WebSocket harness. The independent reviewer found a live delivery delay during historical replay and a gap in crash coverage. The root integrated the dispatcher, added the fault case and ran PostgreSQL and Redis checks. No external AI service was used.
+
+## M4
+
+A native implementation agent wrote the prediction module. QA wrote independent PostgreSQL acceptance cases. The root integrated the windows, timer, random draws and test evidence. No model makes a scoring decision.

@@ -47,7 +47,8 @@ export async function insertPlayerStats(client, cycleId, playerIds) {
 export async function insertOpeningOver(client, cycleId, innings = 1, overNo = 1) {
   await client.query(`
     INSERT INTO overs (cycle_id, innings, over_no, status, opens_at)
-    VALUES ($1, $2, $3, 'open', clock_timestamp())`, [cycleId, innings, overNo]);
+    VALUES ($1, $2, $3, 'open', clock_timestamp())
+    ON CONFLICT (cycle_id, innings, over_no) DO NOTHING`, [cycleId, innings, overNo]);
 }
 
 export async function activateMatch(client, matchId, cycleId) {

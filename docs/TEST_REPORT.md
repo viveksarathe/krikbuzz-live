@@ -168,3 +168,11 @@ M3 began with missing-module failures for replay and dispatch. The first [loopba
 At `514f38d28a25c11b0e6ee8442beb01063a684447` Node 24.24.0 passed lint, 103 unit and contract tests, 49 integration tests and the production web build. Run `npm run lint && npm test && npm run test:integration && npm run build` with isolated TEST_DATABASE_URL and TEST_REDIS_SOCKET. The load harness uses real local WebSockets, Redis and PostgreSQL. Its latency includes the pre-commit timestamp and uses the same clock at both ends. Production and multi-replica performance remain unmeasured.
 
 [After the fix](m3-load-fixed.json), `npm run test:load` passed all three tests. 50 clients received 1500 frames from 30 balls over 58334 ms. Misses 0, duplicates 0, failures 0, late frames 0. Latency in ms was p50 7, p95 28, p99 47, maximum 47. One loopback replica with the test driver issuing the deliveries directly.
+
+## M4 — prediction and ranking
+
+M3 [PR CI](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51558409093) passed on reviewed head `3b1470ee0574783f7f7a5760b0a1fa92fa12fafa` before merge `0050b75988affb16a2c3325ace38db99dfc97dd1`.
+
+- The first prediction request returned 404. The rule tests initially lacked their module. An attempted injected draw failed against the public cursor hash. The final generator uses random bytes and a pure draw function for deterministic tests.
+- The first integrated run passed 119 unit and contract tests and 55 of 56 integration tests. The simulator test captured a stale follower PID before polling. It now obtains the current PID on each check and separately verifies that the opening window exists before a delivery.
+- Node 24.24.0 with isolated PostgreSQL and Redis passed `npm run lint && npm test && npm run test:integration && npm run build` with 119 unit and contract cases and 56 integration cases. The prediction suite checks concurrent guesses, first-wide lock contention, all nine scoring pairs, dense ties, cancellations, cycle isolation, rollback, retry, private history and the leaderboard outbox. No deployment or live provider checks ran.

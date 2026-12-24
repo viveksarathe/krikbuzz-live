@@ -85,12 +85,12 @@ Start the API and the separate `npm run dev:sim` command from the README. Watch 
 |---|---|
 | package.json, .env.example, config.js, apps/api/src/simulator.js | dev:sim starts one worker. readConfig validates SIM_INTERVAL_MS, default 2000. The entry point handles shutdown and closes the pool. |
 | modules/match/simulator.js | tryLead obtains a PostgreSQL session lock. runSimulator awaits one delivery and sleeps until the next tick. A missed deadline skips the catch-up burst. A failed tick releases ownership and retries with backoff. |
-| delivery.js and generator.js | commitDelivery hands chooseDelivery a copy of the locked state and its cycle and sequence. The hash picks a repeatable outcome. The scorer checks it against the original lineup and rules. |
+| delivery.js and generator.js | commitDelivery hands chooseDelivery a copy of the locked state and its cycle and sequence. M4 replaced the public hash with a private random draw. The scorer checks it against the original lineup and rules. |
 | app.js and modules/match/routes.js | createMatchRouter mounts guest endpoints and runs authenticate then requireRole for the admin action. historyChunks writes one JSON array in pages with stream backpressure. |
 | modules/match/reads.js | readMatches joins the active innings and teams. toSnapshot formats overs and rates. readBalls reads stored payloads after the cursor through a fixed checkpoint. |
 | tests/unit/config.test.js, tests/unit/simulator.test.js, tests/integration/simulator.test.js and match-rest.test.js | Exercise interval validation, free hits and chases, clock and lock failure, HTTP permissions, historical accuracy and concurrent reads. |
 
-Walkthrough prompts: What makes a retry deterministic? Which lock prevents two timers? What serializes an admin with a tick? Why can the last ball and live innings differ? How does a slow reader avoid holding a connection?
+Walkthrough prompts: What makes a committed ball reproducible? Which lock prevents two timers? What serializes an admin with a tick? Why can the last ball and live innings differ? How does a slow reader avoid holding a connection?
 
 ## M3 — from a committed ball to the browser
 
@@ -108,3 +108,19 @@ Run the API, simulator and `npm run dev:outbox` in separate terminals. Connect t
 | package.json, apps/api/package.json, package-lock.json and .github/workflows/ci.yml | The scripts start the worker and load run. The API depends on ws. CI starts a dedicated Redis service for integration tests. |
 
 Walkthrough prompts: Why can a publish repeat? What if Redis loses the last message? Why does a future cursor fail? Where does the hub check slow clients? Which clock measures latency?
+
+## M4 — predict a future over
+
+Read `predictionOver` and `cycleId` from the match snapshot. As a fan, submit the innings, over and bucket. Watch the over lock and then check your prediction and the leaderboard. A first-ball wide locks the window but leaves the legal count unchanged.
+
+| File | What to follow |
+|---|---|
+| app.js and modules/predictions/routes.js | createPredictionRouter validates the body, checks the fan role on private routes and returns 409 for stale, closed or duplicate guesses. |
+| predictions/service.js | submitPrediction takes the same match lock as scoring. settleOver cancels partials and awards points before the delivery commits. |
+| predictions/repository.js | lockWindow checks the live innings and open row. insertPrediction uses the unique constraint. readPredictions filters by user. readLeaderboard computes dense ranks. scorePredictions updates pending rows once. cancelRemaining closes future windows. enqueueLeaderboard records the public snapshot at the ball sequence. |
+| predictions/rules.js | bucketForRuns uses the total including extras. predictionPoints maps the distance between buckets to 10, 3 or 0. |
+| match/delivery.js, repository.js and reads.js | transition opens the next over on the first delivery. insertOpeningOver tolerates an existing row. readMatches reports the open over at the same checkpoint as the score. |
+| match/simulator.js and generator.js | runSimulator gives a new cycle an opening tick. chooseDelivery uses server-side random bytes. fromDraw maps the draw to a valid outcome. |
+| tests/unit/predictions.test.js and tests/integration/predictions.test.js | Check scoring boundaries, permissions and transaction races. Updated delivery and simulator tests verify the extra window and ownership. |
+
+Walkthrough prompts: Why lock the match before checking the over? What prevents edits? How do extras change a bucket? Why cancel a partial over? How does rollback protect the leaderboard?

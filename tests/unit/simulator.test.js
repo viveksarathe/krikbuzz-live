@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import * as service from '../../apps/api/src/modules/match/service.js';
 import { afterEach, expect, it, vi } from 'vitest';
-import { chooseDelivery } from '../../apps/api/src/modules/match/generator.js';
+import { fromDraw } from '../../apps/api/src/modules/match/generator.js';
 import { scoreDelivery } from '../../apps/api/src/modules/match/scoring.js';
 import { runSimulator } from '../../apps/api/src/modules/match/simulator.js';
 
@@ -17,13 +17,11 @@ function fixture(target, freeHitPending, wides = 0) {
   };
 }
 
-it('repeats a delivery from the same cycle and sequence, respecting chase and free-hit rules', () => {
+it('respects chase and free-hit rules for every possible draw', () => {
   const outcomes = new Set();
   for (const state of [fixture(null, false), fixture(6, true), fixture(7, false), fixture(null, true, 2)]) {
     for (let seq = 1; seq <= 256; seq++) {
-      const cursor = { cycleId: 'test', seq };
-      const delivery = chooseDelivery(state, cursor);
-      expect(chooseDelivery(structuredClone(state), cursor)).toEqual(delivery);
+      const delivery = fromDraw(state, [seq - 1, seq % 2]);
       const { ball } = scoreDelivery(state, delivery);
       if (state.innings.freeHitPending) expect(ball.isWicket).toBe(false);
       if (state.over.deliveries === 4) expect(ball.isLegal).toBe(true);
@@ -66,6 +64,7 @@ it('awaits each tick, skips missed deadlines and drains the in-flight delivery o
   });
   const tick = Promise.withResolvers();
   const last = Promise.withResolvers();
+  vi.spyOn(service, 'initializeMatch').mockResolvedValue({ created: false });
   const advance = vi.spyOn(service, 'advanceDelivery')
     .mockReturnValueOnce(tick.promise)
     .mockReturnValueOnce(last.promise);
