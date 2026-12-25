@@ -121,3 +121,5 @@ Summary and commentary workers share a provider cooldown. A queued summary stays
 Store one public scorecard snapshot per browser origin. Cache the versioned production shell in the service worker and keep authenticated requests and responses outside offline storage.
 
 Wicket alerts use explicit per-browser opt-in for signed-in fans. Accept the initial Chromium FCM endpoint only. Keep request expansion and provider delivery outside the scoring transaction. Expire jobs after two minutes and retry at most twice after the first attempt.
+
+Voice Ask defaults to en-IN and uses the browser's speech recognition service on explicit activation. Text entry remains available, with recognized text editable before the existing grounded Ask request is sent.

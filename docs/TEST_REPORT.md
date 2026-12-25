@@ -264,3 +264,7 @@ Independent review found the browser can report online while the match API is un
 ## Wicket alerts
 
 On Node 24.24.0, lint, build, 142 unit and contract cases and 17 focused schema, scoring and alert integration cases passed. Browser tests passed on desktop and mobile for authenticated opt-in and opt-out with a controlled subscription. The sender fixture verified a committed wicket, request replay deduplication, opt-out before send and provider 410 cleanup. A worker unit test verified repeat deliveries reuse the same tag and request no re-alert. Provider TTL handles expiry and a per-wicket topic coalesces queued retransmissions. A device may still display a retransmission after the prior notification was dismissed. The first test of the revised worker timed out because the invalid-input fixture expected a completion callback. It passed after the fixture was corrected. No external push, credentials, deployed HTTPS or tab-closed notification was tested.
+
+## Voice Ask
+
+Node 24.24.0 passed lint, build and 142 unit and contract tests. All 36 Chromium cases passed with isolated PostgreSQL and Redis. The new cases used a controlled browser recognizer on both viewports to test an editable transcript, explicit submission, cancellation, no speech, permission refusal, tab changes and typed fallback when recognition is absent. Vite logged socket resets during teardown. No live microphone, speech-service or Sarvam calls ran.

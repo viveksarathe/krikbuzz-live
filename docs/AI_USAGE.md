@@ -69,3 +69,5 @@ G2 gives Sarvam verified candidate IDs and text. The application validates the t
 The Primary Developer implemented the offline scorecard and verified it against the built app. No provider requests were needed.
 
 The Primary Developer implemented the wicket alert workflow. Tests used a controlled push sender and did not contact an external notification service.
+
+Voice Ask uses browser recognition with an explicit microphone click. The Krikbuzz API receives the edited text on submission. Browser tests injected a controlled recognizer and made no speech-service or Sarvam calls.

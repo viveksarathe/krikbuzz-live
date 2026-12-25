@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Voice Ask and release handoff.** Worktree `/private/tmp/kl-voice`, branch `feat/voice-ask`, base `3580e8c60aafdfebdd119b8416642cdc81c882dc`. Recover the exact head, review and CI with `gh pr list --state all --head feat/voice-ask`. After this merge, local release, G1, G2 and all three bonus slices are implemented. Next is the approved release rehearsal on the judging URL. Need the approved EC2/HTTPS target and release window, authorization for continuous Sarvam, and approved VAPID settings for real push. Production BullMQ advisories remain recorded. Verify the 50-client live grade, real G2 selection, tab-closed wicket delivery and a real microphone. Submission instructions and separate publication approval remain pending.
+
 **Wicket alerts.** Worktree `/private/tmp/kl-push`, branch `feat/wicket-alerts`, base `695d1d8ebf8c5b1778fd65ca722a95417a7993bf`. Controlled sender, database and Chromium checks passed. Recover the PR with `gh pr list --state all --head feat/wicket-alerts`. Live push remains gated on an approved HTTPS origin and owner-provided VAPID credentials. Continue to voice Ask after review, CI and merge.
 
 **Offline scorecard.** Worktree `/private/tmp/kl-pwa`, branch `feat/offline-scorecard`, base `94b3bee1c5ea951564b3f933f43f2fe8562c0c99`. The production build and offline Chromium checks pass. Recover the PR with `gh pr list --state all --head feat/offline-scorecard`. Continue to wicket alerts after exact-head review, CI and merge.

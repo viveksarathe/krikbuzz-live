@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { request } from './api.js';
+import { VoiceQuestion } from './VoiceQuestion.jsx';
 
 export function Account({ onSuccess, close }) {
   const [signup, setSignup] = useState(false);
@@ -153,6 +154,7 @@ export function FanPanel({ view, data, session, signIn }) {
           <label>{inputLabel}<input name={inputLabel.toLowerCase()} autoComplete="off" value={text}
             maxLength={300} required onChange={event => setText(event.target.value)} /></label>
           <button className="primary" disabled={busy || !text.trim()}>{chat ? 'Send' : 'Ask the Match'}</button>
+          {!chat && !busy && <VoiceQuestion onTranscript={setText} />}
         </form>}
     {busy && <p role="status">Sending…</p>}
     {error && <p role="alert">{error}</p>}

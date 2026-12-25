@@ -174,6 +174,76 @@ async function signIn(page) {
   await button(page, 'Sign in').last().click();
 }
 
+test('voice Ask edits and submits a transcript without sending audio to Krikbuzz', async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.SpeechRecognition = class {
+      start() { globalThis.rehearsalSpeech = this; }
+      abort() { this.stopped = true; }
+    };
+  });
+  const { posts } = await watch(page);
+  await signIn(page);
+  await button(page, 'Ask').click();
+  const question = page.getByLabel('Question', { exact: true });
+  await button(page, 'Use microphone').click();
+  await expect(page.getByText('Listening…')).toBeVisible();
+  expect(await page.evaluate(() => globalThis.rehearsalSpeech.lang)).toBe('en-IN');
+  await page.evaluate(() => {
+    const result = Object.assign([{ transcript: 'current score' }], { isFinal: true });
+    globalThis.rehearsalSpeech.onresult({ results: [result] });
+  });
+  await expect(question).toHaveValue('current score');
+  expect(posts).toEqual([]);
+  await question.fill('What is the current score?');
+  await button(page, 'Ask the Match').click();
+  await expect(page.getByText('Harbor XI has six runs.')).toBeVisible();
+  expect(posts).toEqual([{ pathname: '/api/matches/demo/ask', data: { question: 'What is the current score?' } }]);
+});
+
+test('voice Ask preserves typed input after cancellation, denial and leaving the panel', async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.SpeechRecognition = class {
+      start() { globalThis.rehearsalSpeech = this; }
+      abort() { this.stopped = true; }
+    };
+  });
+  await watch(page);
+  await signIn(page);
+  await button(page, 'Ask').click();
+  const question = page.getByLabel('Question', { exact: true });
+  await question.fill('Typed question');
+  await button(page, 'Use microphone').click();
+  await button(page, 'Cancel voice input').click();
+  expect(await page.evaluate(() => globalThis.rehearsalSpeech.stopped)).toBe(true);
+  await expect(question).toHaveValue('Typed question');
+  await button(page, 'Use microphone').click();
+  await page.evaluate(() => globalThis.rehearsalSpeech.onerror({ error: 'not-allowed' }));
+  await expect(page.getByText(/Microphone access was blocked/)).toBeVisible();
+  await expect(question).toHaveValue('Typed question');
+  await button(page, 'Use microphone').click();
+  await page.evaluate(() => globalThis.rehearsalSpeech.onend());
+  await expect(page.getByText(/No speech was captured/)).toBeVisible();
+  await expect(question).toHaveValue('Typed question');
+  await button(page, 'Use microphone').click();
+  await button(page, 'Feed').click();
+  await expect.poll(() => page.evaluate(() => globalThis.rehearsalSpeech.stopped)).toBe(true);
+});
+
+test('voice Ask keeps the typed flow available without browser recognition', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'SpeechRecognition', { value: undefined });
+    Object.defineProperty(globalThis, 'webkitSpeechRecognition', { value: undefined });
+  });
+  const { posts } = await watch(page);
+  await signIn(page);
+  await button(page, 'Ask').click();
+  await expect(page.getByText('Voice input is unavailable in this browser.')).toBeVisible();
+  await page.getByLabel('Question', { exact: true }).fill('What is the score?');
+  await button(page, 'Ask the Match').click();
+  await expect(page.getByText('Harbor XI has six runs.')).toBeVisible();
+  expect(posts).toEqual([{ pathname: '/api/matches/demo/ask', data: { question: 'What is the score?' } }]);
+});
+
 test('reconnects from the last applied sequence and replays missed balls', async ({ page }) => {
   const { sockets, cursors, balls } = await watch(page);
   const fourth = delivery(4, 8);
