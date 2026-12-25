@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Wicket alerts.** Worktree `/private/tmp/kl-push`, branch `feat/wicket-alerts`, base `695d1d8ebf8c5b1778fd65ca722a95417a7993bf`. Controlled sender, database and Chromium checks passed. Recover the PR with `gh pr list --state all --head feat/wicket-alerts`. Live push remains gated on an approved HTTPS origin and owner-provided VAPID credentials. Continue to voice Ask after review, CI and merge.
+
 **Offline scorecard.** Worktree `/private/tmp/kl-pwa`, branch `feat/offline-scorecard`, base `94b3bee1c5ea951564b3f933f43f2fe8562c0c99`. The production build and offline Chromium checks pass. Recover the PR with `gh pr list --state all --head feat/offline-scorecard`. Continue to wicket alerts after exact-head review, CI and merge.
 
 **G2 grounded innings highlights.** Worktree `/private/tmp/kl-g2`, branch `feat/innings-highlights`, base `c28a72d1968b63d58d63dfbca1207d51a725e04f`. Local verification uses a controlled provider and isolated PostgreSQL. Resume with `gh pr list --state all --head feat/innings-highlights`. Live Sarvam, deployment and grading approvals remain separate. Next after merge is the offline scorecard.

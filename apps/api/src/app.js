@@ -7,8 +7,9 @@ import express from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/routes.js';
 import { createSummaryRouter } from './modules/summaries/routes.js';
+import { createPushRouter } from './modules/push/routes.js';
 
-export function createApp({ checkReady, pool, authConfig, redis, moderate, planQuestion } = {}) {
+export function createApp({ checkReady, pool, authConfig, redis, moderate, planQuestion, pushKey } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -34,6 +35,7 @@ export function createApp({ checkReady, pool, authConfig, redis, moderate, planQ
     app.use('/api/matches', createPredictionRouter({ pool, authConfig }));
     app.use('/api/matches', createCommentaryRouter(pool));
     app.use('/api/matches', createSummaryRouter(pool));
+    app.use('/api/matches', createPushRouter({ pool, authConfig, publicKey: pushKey }));
     app.use('/api/matches', createAskRouter({ pool, authConfig, redis, planQuestion }));
     app.use('/api/matches', createChatRouter({ pool, authConfig, redis, moderate }));
   }

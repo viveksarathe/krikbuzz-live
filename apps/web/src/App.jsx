@@ -5,6 +5,7 @@ import { useMatch } from './useMatch.js';
 import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
 import { loadScorecard, saveScorecard } from './offline.js';
+import { WicketAlerts } from './WicketAlerts.jsx';
 
 const views = ['Feed', 'Scorecard', 'Predict', 'Chat', 'Ask'];
 
@@ -58,6 +59,7 @@ function MatchCentre({ id, session, signIn }) {
       </section>
       <aside className="panel">
         <Rankings rows={leaderboard} />
+        {id === 'demo' && session?.user.role === 'fan' && <WicketAlerts key={session.user.id} session={session} />}
       </aside>
     </div>
   </>;

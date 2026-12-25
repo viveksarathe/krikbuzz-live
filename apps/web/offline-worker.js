@@ -27,4 +27,26 @@ export function installOfflineSupport(version, assets) {
       event.respondWith(cacheStorage.open(name).then(async cache => (await cache.match(request)) ?? fetch(request)));
     }
   });
+
+  worker.addEventListener('push', event => {
+    let data;
+    try { data = event.data?.json(); } catch { return; }
+    if (!data || !Number.isSafeInteger(data.seq) || data.seq < 1 ||
+        !Number.isSafeInteger(data.runs) || data.runs < 0 ||
+        !Number.isSafeInteger(data.wickets) || data.wickets < 1 || data.wickets > 10) return;
+    // Reuse the tag instead of completing a user-visible push without showing anything.
+    // The provider TTL and topic handle expiry and coalescing before device delivery.
+    event.waitUntil(worker.registration.showNotification('Wicket in Krikbuzz Live', {
+      body: `Score ${data.runs}/${data.wickets} · Ball ${data.seq}`,
+      tag: `krikbuzz-wicket-${data.seq}`, renotify: false, icon: '/icon-192.png',
+    }));
+  });
+  worker.addEventListener('notificationclick', event => {
+    if (!event.notification.tag.startsWith('krikbuzz-wicket-')) return;
+    event.notification.close();
+    event.waitUntil(worker.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
+      const home = windows.find(client => client.url === worker.location.origin + '/');
+      return home ? home.focus() : worker.clients.openWindow('/');
+    }));
+  });
 }
