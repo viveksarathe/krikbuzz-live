@@ -134,7 +134,7 @@ A fan submits text. The API checks the match, reserves one attempt in Redis and 
 | app.js and server.js | createApp mounts createChatRouter. The server supplies a shared Redis connection and createModerator. |
 | modules/chat/validation.js and routes.js | parseMessage validates text and pageSchema bounds history requests. The router maps abuse to 422, the limit to 429, and dependency failures to 503. |
 | modules/chat/rate-limit.js | chatAttempt runs one Redis script to expire old entries and count and record new attempts. Each attempt has its own ID, even within one millisecond. |
-| services/sarvam.js | createModerator submits untrusted text as a user message and accepts a single boolean decision. It rejects malformed or incomplete output. |
+| services/ai.js | createModerator submits untrusted text as a user message and accepts a single boolean decision. It rejects malformed or incomplete output. |
 | modules/chat/service.js | submitMessage keeps the network call outside the transaction and rechecks the cycle under the match lock. |
 | modules/chat/repository.js | insertMessage writes the public payload and pending outbox row together. readMessages resolves the cursor inside PostgreSQL, preserving microsecond ordering. |
 | tests/unit/chat.test.js, tests/unit/sarvam.test.js and tests/integration/chat.test.js | Check input validation, rate responses, provider parsing, and concurrent requests against real test databases. |
@@ -151,12 +151,12 @@ Walkthrough prompts: Why count rejected attempts? Why use Redis time? What happe
 | modules/commentary/routes.js and realtime/hub.js | A guest can fetch late lines by ball sequence and merge WebSocket commentary by ballSeq. A line never advances the ball cursor. |
 | modules/ask/routes.js and service.js | The fan route validates the question. askMatch captures the checkpoint, checks the shared Redis limit and invokes the planner before reading the pinned history. |
 | modules/ask/plan.js and answers.js | planSchema limits tools and filters. answerPlan selects recorded balls. stats computes values and includes source sequences. deliveries returns bounded facts. |
-| services/sarvam.js, app.js and server.js | complete sends JSON requests with a timeout. createPlanner and createGenerator request structured choices. The app wires provider functions to routes. |
+| services/ai.js, app.js and server.js | activeAiBackend selects the explicitly configured transport. complete sends JSON requests with a timeout and rejects redirects. Local inference receives a JSON schema. createPlanner restricts its local roster context to player names mentioned in the question. createGenerator requests one style per ball in sequence order. The app wires provider functions to routes. |
 | tests/unit/ask.test.js, sarvam.test.js and tests/integration/ask.test.js, commentary.test.js | Fixtures test planning and styles without provider traffic. The integration suite also exercises real queue retry and database recovery. |
 
 Walkthrough prompts: Where is the checkpoint captured? What prevents arbitrary SQL? How does a tied score appear? Why can scoring continue during a provider delay? How do late lines survive a reconnect?
 
-The M6 retry path starts in `services/sarvam.js` where complete preserves HTTP status and Retry-After. In `commentary/worker.js`, recordFailure increments the persistent counter in `database/migrations/0002_commentary_attempts.sql`. Both nextBatch and pending skip exhausted or deferred deliveries. The queue-wide Redis pause handles credential rejection and rate limits. The migration runner's integration test verifies both migrations.
+The M6 retry path starts in `services/ai.js` where complete preserves HTTP status and Retry-After. In `commentary/worker.js`, recordFailure increments the persistent counter in `database/migrations/0002_commentary_attempts.sql`. Both nextBatch and pending skip exhausted or deferred deliveries. The queue-wide Redis pause handles credential rejection and rate limits. The migration runner's integration test verifies both migrations.
 
 ## M7 — browser match centre
 

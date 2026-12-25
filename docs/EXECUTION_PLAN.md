@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Local AI replacement blocked on model qualification.** Worktree `/private/tmp/kl-local-ai`, branch `feat/local-ai`, base `7c385ee4047ebcc49f2959d1112df30e9a3a6339`. Recover the exact head and draft PR with `git rev-parse HEAD` and `gh pr list --state all --head feat/local-ai`. On loopback run `node tests/load/local-ai-smoke.js` with the [pinned model and Compose settings](RELEASE.md#local-inference-rehearsal). The candidate has timed out on commentary and made incorrect Ask and moderation decisions. Resume by checking model quality and sustained commentary coverage with no viewers and under concurrent chat and Ask on an authorized representative host. Private merge requires qualification, independent review and Foundation checks on the exact PR head. EC2/HTTPS rehearsal, real push credentials and public/live grading require their own approvals.
+
 **Voice Ask and release handoff.** Worktree `/private/tmp/kl-voice`, branch `feat/voice-ask`, base `3580e8c60aafdfebdd119b8416642cdc81c882dc`. Recover the exact head, review and CI with `gh pr list --state all --head feat/voice-ask`. After this merge, local release, G1, G2 and all three bonus slices are implemented. Next is the approved release rehearsal on the judging URL. Need the approved EC2/HTTPS target and release window, authorization for continuous Sarvam, and approved VAPID settings for real push. Production BullMQ advisories remain recorded. Verify the 50-client live grade, real G2 selection, tab-closed wicket delivery and a real microphone. Submission instructions and separate publication approval remain pending.
 
 **Wicket alerts.** Worktree `/private/tmp/kl-push`, branch `feat/wicket-alerts`, base `695d1d8ebf8c5b1778fd65ca722a95417a7993bf`. Controlled sender, database and Chromium checks passed. Recover the PR with `gh pr list --state all --head feat/wicket-alerts`. Live push remains gated on an approved HTTPS origin and owner-provided VAPID credentials. Continue to voice Ask after review, CI and merge.
@@ -56,7 +58,7 @@ The organizer's supplied brief confirms the existing REST and WebSocket paths, t
 | Priority | Depends on | Slice and acceptance |
 |---|---|---|
 | 1 | Latest private main | **Local release rehearsal.** Package the API, web, simulator, outbox and AI worker for Docker/EC2. Rehearse the production proxy, health, upgrade and restart paths locally. Verify the existing npm advisories and record the production dependency disposition. |
-| 2 | Local release and owner approvals | **Live grading run.** Verify the live URL, the required endpoints and the 50-client fan-out and replay. Verify continuous, grounded Sarvam commentary, Ask and moderation on the approved target. |
+| 2 | Local release, local inference qualification and owner approvals | **Live grading run.** Verify the live URL, the required endpoints and the 50-client fan-out and replay. Verify continuous grounded commentary, Ask and moderation on the approved target. |
 | 3 | Live grading run and submission instructions | **Walkthrough and handoff.** Rehearse replay, evidence and the first bottlenecks at 100,000 connected fans. Verify judge access and the submission only after explicit authorization. |
 | 4 | Local release baseline | **Optional sequence.** G1, G2, offline scorecard, wicket alerts, then voice Ask. Keep the mandatory live grading and release gates. |
 

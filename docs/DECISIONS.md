@@ -1,5 +1,10 @@
 # Decision log
 
+## Local inference
+
+- Reuse the grounding, retry and moderation boundaries with an explicitly selected local llama.cpp backend. Keep the model on an internal network. The app sends structured tasks, validators check the results, and deterministic code supplies every displayed match fact.
+- Continue submitting commentary batches with zero viewers. Keep innings-end highlights automatic. Queue latency and moderation quality are release criteria for the candidate model.
+
 - Locked: React/Vite, JavaScript ESM, Node/Express, PostgreSQL via pg, native ws, Redis/BullMQ, Sarvam AI, Docker/AWS.
 - Stage 0 defaults: Node 24, Express 5, Vite 7, React 19, Tailwind 4; local loopback only, Postgres 17 and Redis 7 images, readiness separate from exact health response. Version selections are implementation defaults, not organizer requirements.
 - Stage 0 uses explicit JS ESM code, no ORM and no TypeScript.

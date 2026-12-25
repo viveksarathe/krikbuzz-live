@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createModerator, createPlanner, createGenerator } from '../../apps/api/src/services/sarvam.js';
+import { createModerator, createPlanner, createGenerator } from '../../apps/api/src/services/ai.js';
 
 const config = { AI_MODE: 'sarvam', SARVAM_MODEL: 'sarvam-105b-conversations', SARVAM_API_KEY: 'test-only' };
 const reply = content => Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] });

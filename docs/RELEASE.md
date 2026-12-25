@@ -14,7 +14,15 @@ npm ci
 node tests/load/release-smoke.js http://127.0.0.1:8080
 ```
 
-The init service migrates and seeds before the API and workers start. It should exit successfully. The smoke test creates one synthetic fan and verifies health, static HTML, signup, login, replay and a live delivery through Nginx. Run it only against the isolated rehearsal database. The `ai` profile is off by default. Enable it only with approved provider settings and `AI_MODE=sarvam`.
+The init service migrates and seeds before the API and workers start. It should exit successfully. The smoke test creates one synthetic fan and verifies health, static HTML, signup, login, replay and a live delivery through Nginx. Run it only against the isolated rehearsal database. The `ai` profile is off by default. Select the local-model overlay for local inference, or use `AI_MODE=sarvam` with approved Sarvam settings.
+
+## Local inference rehearsal
+
+This overlay is for isolated testing. See the [qualification results](TEST_REPORT.md#local-inference-checks) before selecting an AI backend for live grading.
+
+Use the [pinned Qwen3.5-0.8B Q4_0 weights](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/blob/1c0b529/Qwen3.5-0.8B-Q4_0.gguf) in a file outside the repository. Verify SHA-256 `57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf` and set `LOCAL_AI_WEIGHTS` to its absolute path in the private rehearsal environment. Use `-f compose.release.yaml -f compose.local-ai.yaml --profile ai` on the Compose commands above. For G1 add `-f compose.g1.yaml` before the local AI overlay. The model has no published port. It shares an internal Docker network with the API and AI worker. The model service has a `1g` memory limit, a 32 MiB prompt-cache limit and one CPU. Only the commentary worker waits for model health. The scoreboard, simulator, WebSockets and readiness operate independently.
+
+For a model-only check, bind the same llama.cpp server to `127.0.0.1:8081` and run `node tests/load/local-ai-smoke.js`. It exercises the four adapters against synthetic input and reports provider-reported tokens and elapsed time. It does not measure delivery backlog. Before selecting local AI for live grading, confirm mixed traffic, catch-up after a restart, memory headroom and sustained commentary coverage at the configured simulator rate on the target host.
 
 ## Restart and rollback rehearsal
 

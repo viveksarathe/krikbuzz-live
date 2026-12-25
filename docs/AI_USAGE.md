@@ -1,5 +1,9 @@
 # AI usage
 
+## Local inference candidate
+
+Local-model rehearsals send synthetic input to llama.cpp inside Docker Desktop. They send no requests to Sarvam and incur ₹0 in provider inference charges. The smoke script totals prompt and completion tokens reported by successful responses, so canceled or failed inference is outside those totals. Host operating costs and capacity require separate measurement. See [TEST_REPORT.md](TEST_REPORT.md#local-inference-checks).
+
 Stage 0: ChatGPT/Codex generated scaffold code based on the owner's locked architecture, then executed available checks. Owner review pending. No external AI provider calls or tokens used for app features.
 
 For Stage 1 steps 1–2, Codex drafted the owner-approved plan, wrote the database integration tests before the migration and seed, and ran them against disposable PostgreSQL. The owner approved the plan and is reviewing the implementation. This slice made no Sarvam calls.
