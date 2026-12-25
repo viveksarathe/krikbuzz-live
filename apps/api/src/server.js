@@ -1,5 +1,5 @@
 import Redis from 'ioredis';
-import { createModerator, createPlanner } from './services/sarvam.js';
+import { createModerator, createPlanner } from './services/ai.js';
 import { attachRealtime } from './realtime/hub.js';
 import { createApp } from './app.js';
 import { readAuthConfig, readConfig } from './config.js';

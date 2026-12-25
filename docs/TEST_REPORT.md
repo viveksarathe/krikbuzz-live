@@ -1,4 +1,16 @@
-# Stage 0 test report
+# Test report
+
+## Local inference checks
+
+Node 24.24.0, macOS arm64 Docker Desktop, disposable PostgreSQL and Redis, Chromium. The unit and contract suite passed 145 tests. Integration passed 85 tests and Chromium passed 36 tests during adapter development. Lint and the production build passed. The initial contract run failed to bind loopback under sandbox restrictions. The authorized loopback run passed. The Docker release smoke confirmed signup, login, health and live WebSocket replay even while inference was timing out.
+
+Qwen3-0.6B Q4_0 completed all four commentary batches and the highlight selection at one CPU and an 800 MiB limit. It failed two of three Ask cases and four of eight moderation cases, including an instruction override. Reported usage was 2,000 prompt and 247 completion tokens. This model was rejected.
+
+Qwen3.5-0.8B Q4_0 also failed qualification. Early one-CPU runs timed out and the uncapped prompt cache eventually coincided with an out-of-memory kill at a 1 GiB container limit. A two-CPU run with shorter prompts answered the score and leading-batter cases and selected three valid highlights. Three of four commentary batches timed out. The model answered a future question with a score plan and allowed a Hindi insult, a Hinglish threat and an instruction override. Successful responses reported 1,751 prompt and 192 completion tokens. The 32 MiB cache cap prevented the first cached entry from being retained, and the first batch in that run still timed out. Current release status remains blocked pending model-quality and sustained-coverage verification. AWS capacity, live grading and long-running mixed traffic remain unverified.
+
+During concurrent inference, the optional load suite passed three of four cases and the two-hub failover case hit its five-second test timeout. See the execution checkpoint before conducting more load runs. There was no external inference charge.
+
+## Stage 0
 
 Date: 23 Dec 2026 IST. Environment: local agent Linux, Node v24.24.0, npm 11.21.3.
 

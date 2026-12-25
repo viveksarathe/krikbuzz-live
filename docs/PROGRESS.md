@@ -1,5 +1,7 @@
 # Development progress
 
+Local model replacement — an isolated Compose rehearsal exercises the proposed local AI mode. The default app remains disabled until an AI backend is selected. Use the [execution checkpoint](EXECUTION_PLAN.md#resume-checkpoint) and [release instructions](RELEASE.md#local-inference-rehearsal) for model qualification and release gates.
+
 Stage 0 — foundation: workspaces, UI/API health flow, local Compose configuration, database pool, migration runner, tests, CI and docs. No feature implementation.
 Stage 1 steps 1–2 — approved after external architecture and source-code review. The initial PostgreSQL schema and repeat-safe synthetic demo seed are committed at `33b87fe`. Integration tests use a separate PostgreSQL database and per-test schemas.
 

@@ -88,7 +88,7 @@ Choose a range in Predict and confirm it before the first delivery of the target
 
 ## Chat
 
-A fan can POST `{text}` to `/api/matches/demo/chat`. A live match, Redis and configured moderation are required. The default disabled mode rejects writes with 503. To enable the provider after confirming authorization, configure AI_MODE=sarvam and supply the model and key privately on the server. See [Sarvam's API reference](https://docs.sarvam.ai/api/token-factory/chat-completions).
+A fan can POST `{text}` to `/api/matches/demo/chat`. A live match, Redis and configured moderation are required. The default disabled mode rejects writes with 503. Configure `AI_MODE=sarvam` with approved Sarvam settings, or see the [local inference rehearsal](docs/RELEASE.md#local-inference-rehearsal) for the candidate backend and its release gate.
 
 The sixth attempt in ten seconds returns 429 with Retry-After. Moderation rejection returns 422. GET `/api/matches/demo/chat?limit=30` returns approved messages newest first. Pass `nextBefore` as `before` for older messages. Set TEST_REDIS_URL or TEST_REDIS_SOCKET to a disposable Redis for chat integration checks.
 

@@ -1,0 +1,60 @@
+x-local-ai: &local-ai
+  AI_MODE: local
+  LOCAL_AI_URL: http://llama:8081
+  LOCAL_AI_MODEL: qwen3.5-0.8b
+  SARVAM_API_KEY: ""
+
+services:
+  api:
+    environment: *local-ai
+    networks: [default, inference]
+
+  commentary:
+    environment: *local-ai
+    networks: [default, inference]
+    depends_on:
+      llama:
+        condition: service_healthy
+
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:0bdbfe8a95b3dfb83830697b688eaf14dbd2ca890eab3eb88626d7d42e28d1e9
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 1g
+    networks: [inference]
+    volumes:
+      - type: bind
+        source: ${LOCAL_AI_WEIGHTS:?Set LOCAL_AI_WEIGHTS to the verified GGUF file}
+        target: /models/model.gguf
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - --model
+      - /models/model.gguf
+      - --alias
+      - qwen3.5-0.8b
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --threads
+      - "1"
+      - --ctx-size
+      - "3072"
+      - --parallel
+      - "1"
+      - --cache-ram
+      - "32"
+      - --ctx-checkpoints
+      - "1"
+      - --reasoning
+      - "off"
+      - --no-ui
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8081/health"]
+      start_period: 2m
+
+networks:
+  inference:
+    internal: true

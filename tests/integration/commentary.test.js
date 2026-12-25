@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../../apps/api/src/app.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createGenerator } from '../../apps/api/src/services/sarvam.js';
+import { createGenerator } from '../../apps/api/src/services/ai.js';
 import { startCommentary } from '../../apps/api/src/modules/commentary/worker.js';
 import { processBatch } from '../../apps/api/src/modules/commentary/service.js';
 import { advanceDelivery, initializeMatch } from '../../apps/api/src/modules/match/service.js';
