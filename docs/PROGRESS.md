@@ -66,3 +66,5 @@ The release Compose stack built and passed an isolated Nginx smoke test, includi
 The G1 local rehearsal distributed 50 clients across two containers. All 25 connections affected by replica loss recovered and resumed live through the surviving hub.
 
 G2 adds three innings highlights with verified evidence, bounded retries and a labeled fallback. Real provider selection for G2 remains unverified.
+
+The production app can reopen one saved public scorecard offline. It shows the saved sequence and last-updated time. Wicket alerts will use the same service worker.

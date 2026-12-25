@@ -48,7 +48,7 @@ export async function readBalls(pool, matchId, since, through, limit = 250) {
 
 export async function readScorecard(pool, matchId) {
   const { rows } = await pool.query(`
-    SELECT m.current_cycle_id AS "cycleId", i.number, i.batting_team_id AS "battingTeamId",
+    SELECT m.current_cycle_id AS "cycleId", m.last_seq AS "lastSeq", i.number, i.batting_team_id AS "battingTeamId",
       i.bowling_team_id AS "bowlingTeamId", p.id, p.name, p.team_id AS "teamId",
       s.bat_runs AS "batRuns", s.balls_faced AS "ballsFaced", s.fours, s.sixes, s.is_out AS "isOut",
       s.wickets, s.runs_conceded AS "runsConceded", s.bowling_legal_balls AS "bowlingLegalBalls", s.dots
@@ -66,8 +66,9 @@ export async function readScorecard(pool, matchId) {
     }
     if (player.id) {
       delete player.cycleId;
+      delete player.lastSeq;
       innings.at(-1).players.push(player);
     }
   }
-  return { cycleId: rows[0].cycleId, innings };
+  return { cycleId: rows[0].cycleId, lastSeq: Number(rows[0].lastSeq), innings };
 }

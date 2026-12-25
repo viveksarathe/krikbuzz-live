@@ -65,3 +65,5 @@ The Primary Developer built and tested the isolated release stack. The AI profil
 The Primary Developer ran the two-replica failover check with AI disabled and no provider calls.
 
 G2 gives Sarvam verified candidate IDs and text. The application validates the three chosen IDs and uses only its own stored candidate text and evidence. Tests use a controlled provider and made zero live calls.
+
+The Primary Developer implemented the offline scorecard and verified it against the built app. No provider requests were needed.

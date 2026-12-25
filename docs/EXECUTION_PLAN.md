@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Offline scorecard.** Worktree `/private/tmp/kl-pwa`, branch `feat/offline-scorecard`, base `94b3bee1c5ea951564b3f933f43f2fe8562c0c99`. The production build and offline Chromium checks pass. Recover the PR with `gh pr list --state all --head feat/offline-scorecard`. Continue to wicket alerts after exact-head review, CI and merge.
+
 **G2 grounded innings highlights.** Worktree `/private/tmp/kl-g2`, branch `feat/innings-highlights`, base `c28a72d1968b63d58d63dfbca1207d51a725e04f`. Local verification uses a controlled provider and isolated PostgreSQL. Resume with `gh pr list --state all --head feat/innings-highlights`. Live Sarvam, deployment and grading approvals remain separate. Next after merge is the offline scorecard.
 
 **G1 two hubs.** Worktree `/private/tmp/kl-g1`, branch `feat/two-hub-release`, base `e6ddb09a11b5393e18bdfd81ff4a878f3d7cd8f9`. Loopback proxy and integration checks passed. Recover the PR with `gh pr list --state all --head feat/two-hub-release`. Required review and CI gate merge. Continue to G2 grounded innings highlights afterward.

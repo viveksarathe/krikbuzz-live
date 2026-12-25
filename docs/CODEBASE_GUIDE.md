@@ -187,3 +187,8 @@ Walkthrough prompts: Why keep a separate socket cursor? How do guests recover mi
 - `enqueueSummary` writes an internal outbox request with the final sequence in the scoring transaction. The broadcast dispatcher and the AI worker claim different event types.
 - `processSummary` reads the completed innings at that sequence. Sarvam chooses three distinct verified candidate IDs. PostgreSQL persists the selected facts and a notification together. Invalid selections retry before the labeled fallback.
 - The public summaries route returns the active and preceding cycle's highlights. The scorecard refreshes on summary events and reconnect and shows the source ball sequences.
+
+## Offline scorecard
+
+- The web build emits a versioned service worker that precaches app assets. It leaves API traffic to the network.
+- The scorecard query includes the sequence from the same database snapshot. Opening Scorecard saves a public snapshot with that sequence. A cold offline visit reads the snapshot into a read-only scorecard. An already-open match retains its normal reconnect cursor.
