@@ -37,11 +37,18 @@ function predict(fan, changes = {}) {
     .send({ ...guess, ...changes });
 }
 
+async function myPredictions(fan) {
+  const response = await request(app).get(`${match}/predictions/me`)
+    .set('Authorization', `Bearer ${fan.token}`).expect(200);
+  return response.body;
+}
+
 it('accepts one fan prediction on the initialized opening over and refuses edits', async () => {
   const fan = await user('Ari');
   const response = await predict(fan, { cycleId }).expect(201);
-  const mine = await request(app).get(match + '/predictions/me').set('Authorization', 'Bearer ' + fan.token).expect(200);
-  expect(mine.body).toMatchObject({ cycleId, predictions: [{ ...guess, status: 'pending' }] });
+  expect(await myPredictions(fan)).toMatchObject({
+    cycleId, predictions: [{ ...guess, status: 'pending', actualRuns: null }],
+  });
   const other = await user('Other');
   await request(app).get(match + '/predictions/me').set('Authorization', 'Bearer ' + other.token)
     .expect(200, { cycleId, predictions: [] });
@@ -150,6 +157,7 @@ it('settles all nine scoring combinations at 5, 6, 10 and 11 runs and ranks ties
     }
     await predict(fans[0], { over }).expect(409);
   }
+  expect((await myPredictions(fans[0])).predictions.map(row => row.actualRuns)).toEqual(totals);
   const result = await leaderboard();
   expect(result.cycleId).toBe(cycleId);
   expect(result.leaderboard).toHaveLength(3);
@@ -172,11 +180,14 @@ it('cancels the partial and unplayed overs, then isolates scores and stale submi
   await play({}, true);
   await predict(fan, { over: 2 }).expect(201);
   for (let i = 0; i < 5; i++) await play({}, true);
+  await play({ extraType: 'wide', extraRuns: 1 });
+  expect((await myPredictions(fan)).predictions[1]).toMatchObject({ status: 'pending', actualRuns: null });
   await play({}, true);
   await predict(fan, { over: 3 }).expect(201);
   for (let i = 0; i < 3; i++) await play({}, true);
   await predict(fan, { innings: 2 }).expect(201);
-  await play({ extraType: 'wide', extraRuns: 1 });
+  await play({ batRuns: 2 });
+  expect((await myPredictions(fan)).predictions.map(row => row.actualRuns)).toEqual([0, null, null, null]);
   const { rows } = await database.pool.query('SELECT status, points FROM predictions ORDER BY innings, over_no');
   expect(rows).toEqual([
     { status: 'scored', points: 10 }, { status: 'cancelled', points: null },
