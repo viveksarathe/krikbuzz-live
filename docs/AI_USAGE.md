@@ -51,3 +51,7 @@ The root updated the agent defaults and policy. Independent review covers the co
 ## Prediction feedback
 
 A native implementation agent handled timing and the authenticated prediction read. The root implemented the browser flow and ran verification. No live provider calls.
+
+## Live Sarvam smoke
+
+The owner authorized use of the configured Sarvam key for a bounded test. `sarvam-105b-conversations` handled five requests with synthetic cricket inputs. The provider reported 5,135 input tokens and 124 output tokens. No billing or quota balance was read. The continuous worker was not started.
