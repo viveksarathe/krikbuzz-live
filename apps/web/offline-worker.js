@@ -6,7 +6,8 @@ export function installOfflineSupport(version, assets) {
   const allowed = new Set(assets.map(path => new URL(path, worker.location.origin).href));
 
   worker.addEventListener('install', event => {
-    event.waitUntil(cacheStorage.open(name).then(cache => cache.addAll(assets)));
+    const requests = assets.map(path => new Request(path, { cache: 'reload', redirect: 'error' }));
+    event.waitUntil(cacheStorage.open(name).then(cache => cache.addAll(requests)));
   });
   worker.addEventListener('activate', event => {
     event.waitUntil(cacheStorage.keys().then(async keys => {

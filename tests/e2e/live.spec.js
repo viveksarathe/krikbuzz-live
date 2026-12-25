@@ -47,6 +47,13 @@ test('the production app reopens an evidenced public scorecard while offline', a
     });
     expect(cachedPaths).toContain('/index.html');
     expect(cachedPaths.filter(path => path.startsWith('/api/'))).toEqual([]);
+    await page.route(url + '/api/matches', route => route.abort('failed'));
+    await page.reload();
+    expect(await page.evaluate(() => navigator.onLine)).toBe(true);
+    await expect(page.getByText(/Saved through ball 1/)).toBeVisible();
+    await page.unroute(url + '/api/matches');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Offline scorecard' })).toBeVisible();

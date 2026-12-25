@@ -17,12 +17,13 @@ function subscribeOnline(change) {
   };
 }
 
-function OfflineScorecard() {
+function OfflineScorecard({ retry }) {
   const snapshot = loadScorecard();
   return <div className="shell">
     <header><h1>Krikbuzz Live</h1></header>
     <main className="panel">
       <h2>Offline scorecard</h2>
+      {retry && <p>Live match is temporarily unavailable. <button onClick={retry}>Try again</button></p>}
       {snapshot ? <>
         <p role="status">Saved through ball {snapshot.card.lastSeq} · Last updated {new Date(snapshot.savedAt).toLocaleString()}</p>
         <Scorecard data={{ match: { teams: snapshot.teams }, card: snapshot.card }} />
@@ -70,7 +71,9 @@ export default function App() {
   const list = useQuery({ queryKey: ['matches'], enabled: online, queryFn: ({ signal }) => request('/api/matches', { signal }) });
   const matches = list.data?.matches ?? [];
   const id = selected ?? matches[0]?.id;
-  if (!online && import.meta.env.PROD && !list.data) return <OfflineScorecard />;
+  if (import.meta.env.PROD && !list.data && (!online || list.error)) {
+    return <OfflineScorecard retry={online ? list.refetch : undefined} />;
+  }
   return <div className="shell">
     <a className="skip" href="#match">Skip to match</a>
     <header>

@@ -258,3 +258,5 @@ A full integration run passed 84 cases. An initial full browser run hit an in-fl
 ## Offline scorecard
 
 Node 24.24.0 passed lint, 141 unit and contract tests, the production build with its generated service worker, and all nine match REST cases. The initial lint run flagged browser cache globals in the test. Both Chromium viewports then passed the production-build offline reload, public-only cache inspection, empty offline state and return to Live. The tests used isolated PostgreSQL and a loopback server.
+
+Independent review found the browser can report online while the match API is unreachable. Both Chromium viewports verified the saved scorecard and successful retry with the initial match request blocked while the browser still reported online. Lint and the production build also passed.
