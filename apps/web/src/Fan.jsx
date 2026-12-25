@@ -48,23 +48,29 @@ export function Rankings({ rows }) {
 }
 
 function PredictionChoices({ match, submit, busy }) {
-  const [bucket, setBucket] = useState(null);
+  const [choice, setChoice] = useState(null);
+  const focusTarget = useRef(null);
+  useEffect(() => {
+    if (choice) focusTarget.current?.focus();
+  }, [choice]);
   const { innings, predictionOver: over, cycleId } = match;
-  if (bucket) return <>
+  const bucket = choice?.bucket;
+  if (choice?.confirming) return <>
     <p>Confirm your choice before the first delivery. You can’t change it after submitting.</p>
     <div className="actions">
-      <button className="primary" disabled={busy}
+      <button ref={focusTarget} className="primary" disabled={busy}
         onClick={() => submit('predictions', { innings, over, cycleId, bucket })}>
         Confirm {bucket.replace('-', '–')} runs
       </button>
-      <button disabled={busy} onClick={() => setBucket(null)}>Change</button>
+      <button disabled={busy} onClick={() => setChoice({ bucket, confirming: false })}>Change</button>
     </div>
   </>;
   return <>
     <p>Choose a run range. Predictions close on the first delivery, including a wide.</p>
     <div className="actions">
       {['0-5', '6-10', '11+'].map(range => <button key={range} className="primary"
-        disabled={busy} onClick={() => setBucket(range)}>{range.replace('-', '–')}</button>)}
+        ref={range === bucket ? focusTarget : null}
+        disabled={busy} onClick={() => setChoice({ bucket: range, confirming: true })}>{range.replace('-', '–')}</button>)}
     </div>
   </>;
 }

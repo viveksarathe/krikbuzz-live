@@ -44,7 +44,11 @@ function useResource(id, endpoint, enabled, token, owner) {
     queryKey: ['match', id, endpoint, owner],
     queryFn: ({ signal }) => request('/api/matches/' + encodeURIComponent(id) + endpoint, { signal, token }),
     enabled, retry: 1, staleTime: 1000, refetchOnWindowFocus: false,
-    ...(endpoint === '' && { structuralSharing: (before, after) => before?.lastSeq > after.lastSeq ? before : after }),
+    ...(endpoint === '' && {
+      structuralSharing: (before, after) => before?.lastSeq > after.lastSeq ? before : after,
+      // The next cycle can open without a ball or a new sequence number.
+      refetchInterval: query => query.state.data?.status === 'finished' ? 1000 : false,
+    }),
   });
 }
 

@@ -167,6 +167,7 @@ The M6 retry path starts in `services/sarvam.js` where complete preserves HTTP s
 | apps/web/src/useMatch.js | useMatch combines REST resources with useStream. acceptBall checks contiguity. mergeHistory deduplicates recent pages. mergeSnapshot avoids rewinding the score. Reconnect uses the last applied cursor. load retries failed feed pages and checks late commentary across the retained window. |
 | apps/web/src/Score.jsx | Scoreboard shows rates and an admin action. Feed displays delivery facts with late lines. Scorecard calculates strike rate and economy from persisted counters. |
 | apps/web/src/Fan.jsx | PredictionChoices holds a draft for one cycle, innings and over. FanPanel submits only after confirmation. Prediction compares each guess with actual runs and totals the points. Rankings shows the shared standings. |
+| apps/web/src/useMatch.js | A finished snapshot prompts a fresh read each second until a new cycle opens. This exposes the opening over even when the cursor has yet to advance. |
 | apps/web/src/styles.css | Responsive score header, keyboard focus, feed, tables and mobile navigation. |
 | modules/match/reads.js and routes.js | readScorecard joins the active cycle, player figures and teams. historyChunks respects an optional inclusive upper sequence. |
 | tests/unit/web-match.test.js and tests/integration/match-rest.test.js | Check ordered state merges, older pages and scorecard data. |

@@ -164,7 +164,9 @@ test('fans can predict, post to chat and ask a question with their authenticated
   await button(page, 'Predict').click();
   await button(page, '0–5').click();
   await expect(page.getByText('Innings 1 · Over 2')).toBeVisible();
+  await expect(button(page, 'Confirm 0–5 runs')).toBeFocused();
   await button(page, 'Change').click();
+  await expect(button(page, '0–5')).toBeFocused();
   await button(page, '6–10').click();
   await expect(posts).toHaveLength(0);
   await button(page, 'Confirm 6–10 runs').click();
@@ -199,11 +201,29 @@ test('a draft expires on the first delivery and never carries into the next over
   await button(page, '11+').click();
   await expect(button(page, 'Confirm 11+ runs')).toBeVisible();
   for (let i = 0; i < 4; i++) play(0);
+  await expect(page.getByText('1.0 overs')).toBeVisible();
+  await expect(button(page, 'Confirm 11+ runs')).toBeVisible();
   play(1, true);
   await expect(page.getByText('Innings 1 · Over 3')).toBeVisible();
   await expect(button(page, 'Confirm 11+ runs')).toHaveCount(0);
   await expect(button(page, '11+')).toBeEnabled();
   expect(posts).toHaveLength(0);
+});
+
+test('shows the opening window when a new cycle starts after the final snapshot', async ({ page }) => {
+  const { sockets } = await watch(page);
+  await signIn(page);
+  await button(page, 'Predict').click();
+  await button(page, '6–10').click();
+  let nextCycle = false;
+  await page.route('**/api/matches/demo', route => route.fulfill({ json: nextCycle
+    ? { ...match, cycleId: '00000000-0000-4000-8000-000000000002', lastSeq: 4, predictionOver: 1, score: null }
+    : { ...match, status: 'finished', lastSeq: 4, predictionOver: null } }));
+  sockets.at(-1).send(JSON.stringify({ ...delivery(4, 7), innings: 2, inningsCompleted: true, cycleCompleted: true }));
+  await expect(page.getByText('No open prediction window.')).toBeVisible();
+  nextCycle = true;
+  await expect(page.getByText('Innings 1 · Over 1')).toBeVisible();
+  await expect(button(page, 'Confirm 6–10 runs')).toHaveCount(0);
 });
 
 test('an admin can advance the match using the protected simulation route', async ({ page }) => {
