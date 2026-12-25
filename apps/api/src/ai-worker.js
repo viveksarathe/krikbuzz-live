@@ -17,8 +17,22 @@ const shutdown = new AbortController();
 process.once('SIGINT', () => shutdown.abort());
 process.once('SIGTERM', () => shutdown.abort());
 const select = createHighlightSelector(process.env);
-const summaries = runDispatcher(pool, ({ payload }, attempts) => processSummary(pool, select, payload, attempts, SARVAM_MODEL),
-  shutdown.signal, { types: [summaryRequestType], limit: 1, pollMs: 1000, includeAttempts: true });
+async function selectWithCooldown(candidates) {
+  try {
+    return await select(candidates);
+  } catch (error) {
+    await worker.pauseOnProviderError(error);
+    throw error;
+  }
+}
+const summaries = runDispatcher(pool, ({ payload }, attempts) =>
+  processSummary(pool, selectWithCooldown, payload, attempts, SARVAM_MODEL),
+shutdown.signal, { types: [summaryRequestType], limit: 1, pollMs: 1000,
+  includeAttempts: true, isPaused: worker.providerPaused });
 await new Promise(resolve => shutdown.signal.addEventListener('abort', resolve, { once: true }));
-await Promise.all([worker.close(), summaries]);
+try {
+  await summaries;
+} finally {
+  await worker.close();
+}
 await pool.end();

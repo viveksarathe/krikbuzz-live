@@ -46,11 +46,12 @@ export async function dispatchBatch(pool, publish, { types = broadcastTypes, lim
   return rows.length;
 }
 
-export async function runDispatcher(pool, publish, signal, { pollMs = 100, ...options } = {}) {
+export async function runDispatcher(pool, publish, signal, { pollMs = 100, isPaused, ...options } = {}) {
   while (!signal.aborted) {
     let delay = pollMs;
     try {
-      if (await dispatchBatch(pool, publish, options)) continue;
+      const paused = isPaused && await isPaused();
+      if (!signal.aborted && !paused && await dispatchBatch(pool, publish, options)) continue;
     } catch {
       console.error('Outbox dispatch failed, retrying');
       delay = 1000;

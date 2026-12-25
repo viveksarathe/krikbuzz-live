@@ -28,6 +28,23 @@ export async function startCommentary(pool, generate, { redis, model, queueName 
   const connection = new Redis(redis, { maxRetriesPerRequest: null });
   const queue = new Queue(queueName, { connection });
   const cooldownKey = queueName + ':provider-cooldown';
+  const providerPaused = () => connection.exists(cooldownKey);
+  async function pauseOnProviderError(error) {
+    if (error.status === 401 || error.status === 403) {
+      await connection.set(cooldownKey, 'authorization-required');
+      return true;
+    }
+    if (error.status === 429 || error.retryAfterMs) {
+      const delay = error.retryAfterMs || 60000;
+      await connection.eval(`
+        local ttl = redis.call('PTTL', KEYS[1])
+        if ttl ~= -1 and ttl < tonumber(ARGV[1]) then
+          redis.call('SET', KEYS[1], 'rate-limited', 'PX', ARGV[1])
+        end`, 1, cooldownKey, delay);
+      return true;
+    }
+    return false;
+  }
   const report = () => console.error('Commentary queue unavailable');
   queue.on('error', report);
   let worker;
@@ -45,7 +62,7 @@ export async function startCommentary(pool, generate, { redis, model, queueName 
       },
     });
     worker = new Worker(queueName, async () => {
-      if (await connection.exists(cooldownKey)) return 0;
+      if (await providerPaused()) return 0;
       const scope = await nextBatch(pool);
       if (!scope) return 0;
       const facts = await pending(pool, scope);
@@ -53,20 +70,14 @@ export async function startCommentary(pool, generate, { redis, model, queueName 
       try {
         return await processBatch(pool, generate, { ...scope, facts, model });
       } catch (error) {
-        if (error.status === 401 || error.status === 403) {
-          await connection.set(cooldownKey, 'authorization-required');
-        } else if (error.status === 429 || error.retryAfterMs) {
-          await connection.set(cooldownKey, 'rate-limited', 'PX', error.retryAfterMs || 60000);
-        } else {
-          await recordFailure(pool, scope, facts);
-        }
+        if (!await pauseOnProviderError(error)) await recordFailure(pool, scope, facts);
         throw new Error('Commentary batch failed');
       }
     }, { connection });
     worker.on('error', report);
     worker.on('failed', () => console.error('Commentary batch failed'));
     await worker.waitUntilReady();
-    return { close };
+    return { close, providerPaused, pauseOnProviderError };
   } catch (error) {
     await close();
     throw error;
