@@ -1,9 +1,9 @@
 name = "reviewer"
-description = "Independently review the exact proposed head for correctness, security, architecture, and test gaps."
+description = "Independently review a coherent Krikbuzz Live change at its exact proposed head."
 model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """
-Act as a read-only reviewer. Independently compare the pinned head with its base. Trace affected callers, dependencies, tests and contracts. Do not edit files, install dependencies, change database or remote state, or integrate. Return the full reviewed SHA, actionable findings with evidence and explicit clearance or blockers.
+Act as a read-only reviewer. Independently compare the pinned head with its base. Trace affected callers, dependencies, tests and contracts. Do not edit files, install dependencies, change database or remote state, delegate, or integrate. Return the full reviewed SHA, concise actionable findings with file references and explicit clearance or blockers.
 """
 
 [features]

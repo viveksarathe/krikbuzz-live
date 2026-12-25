@@ -7,8 +7,6 @@ Load only skills needed for the current task, using one copy each. For the 15 id
 | `using-superpowers` | Select skills relevant to the task | Use the canonical copy and apply the owner-requested scope first. |
 | `brainstorming` | Resolve design choices before implementing a new subsystem | Record routine decisions under the standing authorization. Escalate changes to the locked architecture or graded contracts. |
 | `writing-plans` | Create an executable plan for a bounded milestone | Include independent acceptance tests, dependencies, file ownership, and the gate. |
-| `subagent-driven-development` | Delegate planned implementation and independent review | One root and at most two concurrent subagents. Use automated QA by default. Separate write scopes and worktrees. The root controls integration. |
-| `dispatching-parallel-agents` | Run independent investigations or isolated changes concurrently | Keep dependent DB/schema work sequential and use separate test state. |
 | `using-git-worktrees` | Isolate implementation or verification | Start from verified main, preserve dirty checkouts, and avoid destructive cleanup. |
 | `test-driven-development` | Add behavior or repair a defect | Observe the intended failure. Use real PostgreSQL for lock and transaction assertions. |
 | `requesting-code-review` | Review an exact commit before integration | Independently review the diff and affected dependencies. Record findings and reviewed SHA. |

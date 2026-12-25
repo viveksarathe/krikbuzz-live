@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Lean review workflow.** Root owns development and automated testing. One reviewer inspects a coherent exact head. Worktree `/private/tmp/kl-lean`, branch `chore/lean-review`, base `436cc3a`. Recover the PR with `gh pr list --state all --head chore/lean-review`. Continue to the local release rehearsal after merge.
+
 **Organizer cadence.** Worktree `/private/tmp/kl-demo-cadence`, branch `fix/demo-cadence`, base `3ef55e90d9cf319bc59dabf10d14d2535a605ecc`. The live scheduler leaves 250 ms of headroom under the organizer's three-second interval. The local 50-client and replay measurements are in [TEST_REPORT.md](TEST_REPORT.md#organizer-cadence-validation). Resume the exact-head review and CI gate with `gh pr list --state all --head fix/demo-cadence`. Next work is the local release rehearsal below. The live grader run, deployment and submission remain pending.
 
 **Sarvam browser rehearsal.** Five additional authorized requests verified chat acceptance and rejection, one grounded score answer and two live commentary lines. One valid score question received a refusal. See [TEST_REPORT.md](TEST_REPORT.md) for exact wording and evidence. The demo stays in disabled mode. A continuous AI allowance and release approvals are pending. Documentation worktree `/private/tmp/kl-sarvam-browser`, branch `docs/sarvam-browser-rehearsal`, base `e9de052a6ebc10446af70fa7bd4f5c8d78f225e5`. Recover its PR with `gh pr list --state all --head docs/sarvam-browser-rehearsal`.
@@ -30,7 +32,7 @@ Node 24 is pinned by `.nvmrc` and the CI workflow. Use a Node version manager or
 
 ## Ownership and gates
 
-- Root plans dependency order, delegates independent work, verifies evidence, and handles GitHub integration. Implementation owns production changes in its assigned worktree. Use automated tests and CI for routine QA. Delegate only specific coverage gaps, complex faults or measurements. The reviewer checks the exact diff, affected dependencies and callers independently.
+- The root plans, implements, runs automated QA, fixes, documents and integrates. Its sole subagent independently reviews the exact diff, affected callers, dependencies and tests.
 - Use relevant [skills](SKILL_MAP.md). For behavior changes, observe a failing test first. Run focused and full checks, obtain independent review, fix and re-review changes, then push and open a private PR. Record the reviewed SHA, required checks, and merge SHA. The root enforces Foundation checks / `check` on the PR plus every repository-required check. Verify the base and head are current before merging. A new head needs fresh evidence.
 - During setup GitHub reported main unprotected. The rules and required-check protection endpoints returned HTTP 403 for this private repository on its current plan. Foundation CI exists and the root can enforce it before merging. Repository-enforced protection, a least-privilege GitHub identity, and private-repo secret scanning require owner action. Retain private visibility.
 - Stop for a failed gate that cannot be resolved, unclear official requirements, credentials, deployment, paid infrastructure, publication, destructive operations, or another owner-scoped stop point. Preserve dirty worktrees and never reset or force-push. Record a recovery path with the exact branch, commit, and failing command.
@@ -44,7 +46,7 @@ The organizer's supplied brief confirms the existing REST and WebSocket paths, t
 | 1 | Latest private main | **Local release rehearsal.** Package the API, web, simulator, outbox and AI worker for Docker/EC2. Rehearse the production proxy, health, upgrade and restart paths locally. Verify the existing npm advisories and record the production dependency disposition. |
 | 2 | Local release and owner approvals | **Live grading run.** Verify the live URL, the required endpoints and the 50-client fan-out and replay. Verify continuous, grounded Sarvam commentary, Ask and moderation on the approved target. |
 | 3 | Live grading run and submission instructions | **Walkthrough and handoff.** Rehearse replay, evidence and the first bottlenecks at 100,000 connected fans. Verify judge access and the submission only after explicit authorization. |
-| Optional | Mandatory checks first | **G1/G2.** Two-replica behavior and exactly three grounded highlights per ended innings. Bonus work depends on time and owner priorities. |
+| 4 | Local release baseline | **Optional sequence.** G1, G2, offline scorecard, wicket alerts, then voice Ask. Keep the mandatory live grading and release gates. |
 
 
 ## Earlier setup evidence
