@@ -192,3 +192,9 @@ Walkthrough prompts: Why keep a separate socket cursor? How do guests recover mi
 
 - The web build emits a versioned service worker that precaches app assets. It leaves API traffic to the network.
 - The scorecard query includes the sequence from the same database snapshot. Opening Scorecard saves a public snapshot with that sequence. A cold offline visit reads the snapshot into a read-only scorecard. An already-open match retains its normal reconnect cursor.
+
+## Wicket alerts
+
+- The signed-in fan opts in to one browser subscription on the demo match. The API records ownership and the opt-in sequence.
+- A committed wicket writes an internal outbox request. The push worker expands it into per-device deliveries, checks ownership and activity, and uses the provider only while the alert is fresh.
+- The production service worker deduplicates notification tags and opens the match when a fan taps an alert.

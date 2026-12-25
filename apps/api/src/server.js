@@ -19,6 +19,7 @@ const app = createApp({
   pool,
   authConfig,
   redis,
+  pushKey: process.env.PUSH_VAPID_PUBLIC_KEY,
   moderate: createModerator(process.env),
   planQuestion: createPlanner(process.env),
   checkReady: async () => {

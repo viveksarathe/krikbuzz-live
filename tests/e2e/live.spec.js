@@ -14,6 +14,60 @@ import { advanceDelivery } from '../../apps/api/src/modules/match/service.js';
 const redisOptions = process.env.TEST_REDIS_SOCKET ? { path: process.env.TEST_REDIS_SOCKET } : process.env.TEST_REDIS_URL;
 test.skip(!redisOptions || !process.env.TEST_DATABASE_URL, 'Requires dedicated test Redis and PostgreSQL');
 
+test('a fan can opt in and turn wicket alerts off from the built app', async ({ page }) => {
+  const app = express();
+  const server = createServer(app);
+  const match = { id: 'demo', cycleId: null, lastSeq: 0, status: 'scheduled', score: null, teams: [
+    { id: 'home', name: 'Harbor XI' }, { id: 'away', name: 'Summit XI' },
+  ] };
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/fixture-device';
+  const posts = [];
+  app.use(express.json());
+  app.get('/api/matches', (_req, res) => res.json({ matches: [match] }));
+  app.get('/api/matches/demo', (_req, res) => res.json(match));
+  app.post('/api/auth/login', (_req, res) => res.json({ token: 'fixture', user: { id: 'fan', role: 'fan', name: 'Fan' } }));
+  app.get('/api/matches/demo/notifications', (_req, res) => res.json({ publicKey: 'A'.repeat(87) }));
+  app.post('/api/matches/demo/notifications{/:action}', (req, res) => {
+    posts.push({ action: req.params.action ?? 'subscribe', body: req.body, auth: req.get('Authorization') });
+    res.json({ enabled: !req.params.action });
+  });
+  app.use(express.static('apps/web/dist'));
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    await page.addInitScript(url => {
+      let current = null;
+      globalThis.Notification.requestPermission = async () => 'granted';
+      globalThis.navigator.serviceWorker.getRegistration = async () => ({
+        active: true,
+        pushManager: {
+          getSubscription: async () => current,
+          subscribe: async () => current = {
+            endpoint: url, toJSON: () => ({ endpoint: url, keys: { p256dh: 'A'.repeat(87), auth: 'A'.repeat(22) } }),
+            unsubscribe: async () => { current = null; return true; },
+          },
+        },
+      });
+    }, endpoint);
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByLabel('Email', { exact: true }).fill('fan@example.test');
+    await page.getByLabel('Password', { exact: true }).fill('fixture-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await page.getByRole('button', { name: 'Enable wicket alerts' }).click();
+    await expect(page.getByText('Wicket alerts enabled for this browser.')).toBeVisible();
+    await page.getByRole('button', { name: 'Turn off alerts' }).click();
+    await expect(page.getByText('Wicket alerts are off for this browser.')).toBeVisible();
+    expect(posts).toMatchObject([
+      { action: 'subscribe', body: { endpoint }, auth: 'Bearer fixture' },
+      { action: 'unsubscribe', body: { endpoint }, auth: 'Bearer fixture' },
+    ]);
+  } finally {
+    await page.close();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test('the production app reopens an evidenced public scorecard while offline', async ({ page, context }) => {
   const database = await createTestSchema();
   const { pool } = database;

@@ -260,3 +260,7 @@ A full integration run passed 84 cases. An initial full browser run hit an in-fl
 Node 24.24.0 passed lint, 141 unit and contract tests, the production build with its generated service worker, and all nine match REST cases. The initial lint run flagged browser cache globals in the test. Both Chromium viewports then passed the production-build offline reload, public-only cache inspection, empty offline state and return to Live. The tests used isolated PostgreSQL and a loopback server.
 
 Independent review found the browser can report online while the match API is unreachable. Both Chromium viewports verified the saved scorecard and successful retry with the initial match request blocked while the browser still reported online. Lint and the production build also passed.
+
+## Wicket alerts
+
+On Node 24.24.0, lint, build, 142 unit and contract cases and 17 focused schema, scoring and alert integration cases passed. Browser tests passed on desktop and mobile for authenticated opt-in and opt-out with a controlled subscription. The sender fixture verified a committed wicket, request replay deduplication, opt-out before send and provider 410 cleanup. A worker unit test verified repeated push events display once and expired pushes are ignored. No external push, credentials, deployed HTTPS or tab-closed notification was tested.

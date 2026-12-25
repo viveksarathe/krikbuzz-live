@@ -119,3 +119,5 @@ G2 stores one durable internal outbox request per newly completed innings. The s
 Summary and commentary workers share a provider cooldown. A queued summary stays unclaimed while the cooldown is active.
 
 Store one public scorecard snapshot per browser origin. Cache the versioned production shell in the service worker and keep authenticated requests and responses outside offline storage.
+
+Wicket alerts use explicit per-browser opt-in for signed-in fans. Accept the initial Chromium FCM endpoint only. Keep request expansion and provider delivery outside the scoring transaction. Expire jobs after two minutes and retry at most twice after the first attempt.

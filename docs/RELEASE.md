@@ -27,3 +27,7 @@ For a release rollback, retain the previous images and protected database backup
 Include `-f compose.g1.yaml` after the release file on the same Compose commands. The API scales to two containers behind the single Nginx endpoint. PostgreSQL, Redis, the simulator and outbox each remain single services. Check the two API rows with `docker compose ps api`. Nginx records the upstream address in its internal access log for confirming the connection split.
 
 Run the 50-client and failover integration suite with dedicated test PostgreSQL and Redis using `npm run test:integration -- realtime.test.js`. To rehearse replica loss with containers, use an isolated project, stop one API container, then reconnect through the same Nginx URL with the last applied sequence. Restart the stopped test container after the check.
+
+## Wicket alerts
+
+The current rollout supports Chromium subscriptions using the allowlisted FCM endpoint. Use an approved HTTPS origin and the user's existing VAPID configuration. Add `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, and `PUSH_VAPID_SUBJECT` to the private environment file. Only the push worker receives the private key. Start the release stack with `--profile push` after approval, sign in as a fan, and enable alerts. Confirm a wicket raises one notification with the tab closed, then turn alerts off and verify a subsequent wicket is silent. Production push is disabled until credentials and the profile are provided.

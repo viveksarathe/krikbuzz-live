@@ -68,3 +68,5 @@ The G1 local rehearsal distributed 50 clients across two containers. All 25 conn
 G2 adds three innings highlights with verified evidence, bounded retries and a labeled fallback. Real provider selection for G2 remains unverified.
 
 The production app can reopen one saved public scorecard offline. It shows the saved sequence and last-updated time. Wicket alerts will use the same service worker.
+
+Wicket alerts are implemented and verified with a controlled sender. Live delivery with the tab closed still needs an approved secure origin and VAPID configuration.

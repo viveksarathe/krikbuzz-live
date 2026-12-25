@@ -27,4 +27,37 @@ export function installOfflineSupport(version, assets) {
       event.respondWith(cacheStorage.open(name).then(async cache => (await cache.match(request)) ?? fetch(request)));
     }
   });
+
+  const seenName = 'krikbuzz-wicket-notifications-v1';
+  let notifications = Promise.resolve();
+  async function showWicket(data) {
+    if (!data || !Number.isSafeInteger(data.seq) || data.seq < 1 ||
+        !Number.isSafeInteger(data.runs) || data.runs < 0 ||
+        !Number.isSafeInteger(data.wickets) || data.wickets < 1 || data.wickets > 10 ||
+        !Number.isFinite(data.expiresAt) || data.expiresAt <= Date.now()) return;
+    const key = new URL('/_wicket/' + data.seq, worker.location.origin).href;
+    const seen = await cacheStorage.open(seenName);
+    if (await seen.match(key)) return;
+    await worker.registration.showNotification('Wicket in Krikbuzz Live', {
+      body: `Score ${data.runs}/${data.wickets} · Ball ${data.seq}`,
+      tag: `krikbuzz-wicket-${data.seq}`, icon: '/icon-192.png',
+    });
+    await seen.put(key, new Response('shown'));
+    const keys = await seen.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - 128)).map(old => seen.delete(old)));
+  }
+  worker.addEventListener('push', event => {
+    let data;
+    try { data = event.data?.json(); } catch { return; }
+    notifications = notifications.catch(() => {}).then(() => showWicket(data));
+    event.waitUntil(notifications);
+  });
+  worker.addEventListener('notificationclick', event => {
+    if (!event.notification.tag.startsWith('krikbuzz-wicket-')) return;
+    event.notification.close();
+    event.waitUntil(worker.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
+      const home = windows.find(client => client.url === worker.location.origin + '/');
+      return home ? home.focus() : worker.clients.openWindow('/');
+    }));
+  });
 }
