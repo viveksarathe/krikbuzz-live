@@ -180,3 +180,4 @@ Walkthrough prompts: Why keep a separate socket cursor? How do guests recover mi
 - `Dockerfile` builds the Vite assets and packages production Node dependencies. Both application images run as non-root users.
 - `compose.release.yaml` starts PostgreSQL and Redis, runs migrations and seeding once per init invocation, and then starts the API, simulator and outbox. The commentary worker is in the optional AI profile.
 - `infra/nginx/default.conf` serves the built app, proxies API calls and forwards WebSocket upgrades. `tests/load/release-smoke.js` verifies the public paths against an isolated loopback stack.
+- `compose.g1.yaml` starts two API containers on the same network. The Nginx upstream refreshes the service addresses through Docker DNS. Each hub uses its own Redis subscriber and reads ordered replay from shared PostgreSQL.

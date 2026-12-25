@@ -21,3 +21,9 @@ The init service migrates and seeds before the API and workers start. It should 
 Read `/api/matches/demo` and record `lastSeq`. Restart `simulator` with the same Compose project and rerun the smoke test. Separately request `GET /api/matches/demo/balls?since=<old-lastSeq>` and verify that the returned sequences start at the old cursor plus one and increase by one for each ball. Stop the rehearsal stack with `docker compose stop` using the same options. The data lives in its named volumes.
 
 For a release rollback, retain the previous images and protected database backup. Reuse the existing volumes only after checking migration compatibility. Rehearse any restore into separate volumes first. The public EC2 origin, TLS termination, authorized secrets and live grading are separate release steps.
+
+## Two API replicas
+
+Include `-f compose.g1.yaml` after the release file on the same Compose commands. The API scales to two containers behind the single Nginx endpoint. PostgreSQL, Redis, the simulator and outbox each remain single services. Check the two API rows with `docker compose ps api`. Nginx records the upstream address in its internal access log for confirming the connection split.
+
+Run the 50-client and failover integration suite with dedicated test PostgreSQL and Redis using `npm run test:integration -- realtime.test.js`. To rehearse replica loss with containers, use an isolated project, stop one API container, then reconnect through the same Nginx URL with the last applied sequence. Restart the stopped test container after the check.

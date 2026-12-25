@@ -53,8 +53,8 @@ afterEach(async () => {
   await database?.close();
 });
 
-function connect(since) {
-  const socket = new WebSocket(`${url}&since=${since}`);
+function connect(since, address = url) {
+  const socket = new WebSocket(`${address}&since=${since}`);
   const frames = [];
   clients.add(socket);
   socket.addEventListener('message', event => {
@@ -62,6 +62,53 @@ function connect(since) {
   });
   return { socket, frames };
 }
+
+it.skipIf(!process.env.TEST_REDIS_SOCKET && !process.env.TEST_REDIS_URL)(
+  'shares live delivery across two hubs and resumes from a failed hub through the survivor', async () => {
+    const second = createServer();
+    second.listen(0, '127.0.0.1');
+    await once(second, 'listening');
+    const secondAddress = '127.0.0.1:' + second.address().port;
+    const secondUrl = `ws://${secondAddress}/ws?matchId=demo`;
+    const secondSubscriber = publisher.duplicate();
+    const survivor = attachRealtime(second, { pool: database.pool, subscriber: secondSubscriber,
+      origin: `http://${secondAddress}`, reconcileMs: 100 });
+    try {
+      await expect.poll(() => survivor.ready()).toBe(true);
+      const firstFans = Array.from({ length: 25 }, () => connect(0));
+      const secondFans = Array.from({ length: 25 }, () => connect(0, secondUrl));
+      const all = [...firstFans, ...secondFans];
+      await expect.poll(() => all.filter(f => f.frames[0]?.data.type === 'sync_complete').length).toBe(50);
+
+      const first = await play();
+      await dispatchBatch(database.pool, publish);
+      await expect.poll(() => all.filter(f => f.frames[1]?.data.seq === first.seq).length).toBe(50);
+      for (const fan of all) {
+        expect(fan.frames[1].receivedAt - Date.parse(first.committedAt)).toBeLessThanOrEqual(1000);
+      }
+
+      hub.close();
+      secondSubscriber.disconnect();
+      const missed = [await play(), await play()];
+      await dispatchBatch(database.pool, publish);
+      const resumed = connect(first.seq, secondUrl);
+      await expect.poll(() => resumed.frames.map(frame => frame.data)).toEqual([
+        ...missed, { type: 'sync_complete', lastSeq: missed.at(-1).seq },
+      ]);
+      await expect.poll(() => secondFans.filter(f => f.frames.at(-1)?.data.seq === missed.at(-1).seq).length).toBe(25);
+      await secondSubscriber.connect();
+      await expect.poll(() => survivor.ready()).toBe(true);
+      const live = await play();
+      await dispatchBatch(database.pool, publish);
+      await expect.poll(() => resumed.frames.at(-1)?.data).toEqual(live);
+      expect(resumed.frames.filter(frame => frame.data.type === 'ball').map(frame => frame.data.seq))
+        .toEqual([...missed, live].map(ball => ball.seq));
+    } finally {
+      survivor.close();
+      secondSubscriber.disconnect();
+      await new Promise(resolve => second.close(resolve));
+    }
+  });
 
 function play() {
   return advanceDelivery(database.pool, 'demo', ({ innings: { strikerId, nonStrikerId, bowlerId } }) => ({

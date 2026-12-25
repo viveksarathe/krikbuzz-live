@@ -61,3 +61,5 @@ The browser rehearsal used five further authorized requests and synthetic match 
 The root compared the supplied organizer brief with the routes, adjusted the simulator timing and ran a 50-client loopback check. This check sent zero Sarvam requests.
 
 The Primary Developer built and tested the isolated release stack. The AI profile remained disabled throughout the rehearsal.
+
+The Primary Developer ran the two-replica failover check with AI disabled and no provider calls.
