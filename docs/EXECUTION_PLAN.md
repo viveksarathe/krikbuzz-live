@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**G1 two hubs.** Worktree `/private/tmp/kl-g1`, branch `feat/two-hub-release`, base `e6ddb09a11b5393e18bdfd81ff4a878f3d7cd8f9`. Loopback proxy and integration checks passed. Recover the PR with `gh pr list --state all --head feat/two-hub-release`. Required review and CI gate merge. Continue to G2 grounded innings highlights afterward.
+
 **Local release rehearsal.** Worktree `/private/tmp/kl-local-release`, branch `feat/local-release`, base `89ba27da1f9af0921a76798cc157af31b30241fe`. Docker images and loopback HTTP, WS and restart passed. Review the exact head and required CI on the private PR before merge. Continue to G1 two-instance verification next. Resolve the provider dependency disposition and obtain owner approval before live operation.
 
 **Lean review workflow.** Root owns development and automated testing. One reviewer inspects a coherent exact head. Worktree `/private/tmp/kl-lean`, branch `chore/lean-review`, base `436cc3a`. See [PR #18](https://github.com/viveksarathe/krikbuzz-live/pull/18) for the exact head, review and CI. Continue to the local release rehearsal after both checks pass and the PR merges.

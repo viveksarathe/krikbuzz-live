@@ -111,3 +111,5 @@ The brief requires a ball at least every three seconds. Schedule a maximum live 
 ## Release stack
 
 Keep development Compose separate. The release profile publishes Nginx on loopback, uses one init job before the application starts, and keeps storage and workers on the Compose network. Only API containers opt into a non-loopback Node bind. The AI profile requires explicit enablement. Use the same release stack for G1.
+
+G1 scales the stateless API service via a Compose overlay. Nginx re-resolves the upstream through Docker DNS and uses a bounded connect timeout while a stopped address is still cached.

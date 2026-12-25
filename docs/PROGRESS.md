@@ -62,3 +62,5 @@ The capped browser rehearsal confirmed moderation, evidence display and live com
 The organizer confirmed the three-second delivery requirement. The simulator now targets 2.75 seconds at over boundaries. A real local simulator run reached 50 WebSocket clients and recovered a reconnect in sequence. The grader's live-link run remains pending.
 
 The release Compose stack built and passed an isolated Nginx smoke test, including WebSocket replay after simulator restart. G1 adds the second API replica and failover tests.
+
+The G1 local rehearsal distributed 50 clients across two containers. All 25 connections affected by replica loss recovered and resumed live through the surviving hub.

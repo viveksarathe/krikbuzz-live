@@ -242,3 +242,9 @@ Node 24.24.0 passed lint, 140 unit and contract cases, and build. Compose 5.8.1 
 Headless Chromium at a 390 × 844 viewport showed Live status and rendered the scorecard from the production build.
 
 `npm audit --omit=dev` reported three moderate entries for BullMQ and its cron-parser and semver dependencies. npm's suggested BullMQ update crosses a major version. The current queue uses a fixed numeric interval and passes no fan-provided cron expressions or version ranges to those parsers. Track the update and compatibility checks before live operation.
+
+## G1 two-hub rehearsal
+
+Compose ran two API replicas behind Nginx on an isolated loopback stack. A healthy sample had 25 sockets on each upstream and 300 in-order frames across 6 deliveries, with a 110 ms maximum from event timestamp to receipt. After stopping one replica, all 25 affected fans replayed from their own cursors and resumed live through the other replica. The first measurement attempt had an output-script error. The first failover attempt timed out while the proxy was connecting to the stopped upstream. A bounded connect timeout and up to two attempts fixed the rehearsal.
+
+The focused realtime integration suite passed all four cases with isolated PostgreSQL and Redis. The new case disconnects Redis from the surviving hub, verifies replay from PostgreSQL, then reconnects Redis and verifies subsequent live delivery. Lint and all 140 unit and contract tests passed. Live URL grading remains pending.
