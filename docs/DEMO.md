@@ -30,3 +30,11 @@ Run `npm test`, `npm run test:integration`, `npm run test:e2e` and `npm run test
 - How does the server recover a missed Redis notification? The room checks PostgreSQL periodically and fills from the last sent sequence.
 - What keeps an answer grounded? The API pins a cycle and sequence before planning, validates the plan and calculates from committed records only.
 - What could break first at 100,000 connected fans? Start by measuring socket memory, outbound bandwidth, event-loop lag and worst-client latency. Each hub shares the database read for a live ball within a room, then sends a frame to each socket. A burst of reconnects adds historical reads and outbound traffic. Spread connections across hubs, keep sequence-based replay and test the reconnect burst. The current local evidence is for 50 clients.
+
+## Optional feature checks
+
+- Show the G1 two-replica loopback report, including 25 clients per replica and ordered recovery on the other replica. Report the live URL measurement separately once it runs.
+- Finish an innings, open Scorecard and expand its three highlights. Show the ball evidence and the source label. Use an authorized provider for the live AI selection check.
+- Open Scorecard while online, turn off the connection and reload. Point to the saved ball sequence and last-updated time. Restore the connection and check Live.
+- With authorized push and an HTTPS origin, sign in, enable wicket alerts and close the tab. Verify a wicket delivers an alert, reopen from it and turn off alerts.
+- On the chosen demo browser, press Use microphone, speak the verified score question, review the transcription and submit. Demonstrate the typed fallback if speech recognition is unavailable.

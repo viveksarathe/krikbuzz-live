@@ -70,3 +70,5 @@ G2 adds three innings highlights with verified evidence, bounded retries and a l
 The production app can reopen one saved public scorecard offline. It shows the saved sequence and last-updated time. Wicket alerts will use the same service worker.
 
 Wicket alerts are implemented and verified with a controlled sender. Live delivery with the tab closed still needs an approved secure origin and VAPID configuration.
+
+Voice Ask adds optional browser transcription to the same editable Ask field. The transcript is sent only when a fan submits the question. The real microphone walkthrough remains pending.
