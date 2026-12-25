@@ -155,6 +155,10 @@ function useStream(id, enabled, cache, refresh) {
           update(state => mergeNotes(state, [event]));
         } else if (event.type === 'chat' || event.type === 'leaderboard') {
           refresh('/' + event.type);
+        } else if (event.type === 'innings_summary') {
+          // A read started before the summary committed may still be in flight.
+          cache.cancelQueries({ queryKey: ['match', id, '/summaries'] })
+            .then(() => { if (!controller.signal.aborted) refresh('/summaries'); });
         }
       };
       socket.onclose = retry;
@@ -190,7 +194,7 @@ function useStream(id, enabled, cache, refresh) {
   return { feed: feed.id === id ? feed : emptyFeed(id), loadOlder, retryPage };
 }
 
-export function useMatch(id, session) {
+export function useMatch(id, session, view) {
   const cache = useQueryClient();
   const snapshot = useResource(id, '', Boolean(id));
   const enabled = Boolean(snapshot.data);
@@ -201,6 +205,7 @@ export function useMatch(id, session) {
   const { feed, loadOlder, retryPage } = useStream(id, enabled, cache, invalidate);
   const match = enabled ? mergeSnapshot(snapshot.data, feed.latest) : null;
   const card = useResource(id, '/scorecard', enabled);
+  const summaries = useResource(id, '/summaries', enabled && view === 'Scorecard');
   const leaderboard = useResource(id, '/leaderboard', enabled);
   const predictions = useResource(id, '/predictions/me', enabled && session?.user.role === 'fan',
     session?.token, session?.user.id);
@@ -209,6 +214,8 @@ export function useMatch(id, session) {
   return {
     match, balls: feed.balls, commentary: feed.commentary, connection: feed.connection,
     card: current(card), leaderboard: current(leaderboard)?.leaderboard ?? [],
+    summaries: summaries.data?.summaries ?? [], summariesError: summaries.error,
+    summariesLoading: summaries.isLoading,
     predictions: session?.user.role === 'fan' ? current(predictions)?.predictions ?? [] : [],
     messages: chat.data?.messages ?? [], refresh, loadOlder,
     retry: () => Promise.all([refresh(), retryPage()]),

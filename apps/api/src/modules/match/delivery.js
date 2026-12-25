@@ -1,5 +1,6 @@
 import { listSquadPlayers, insertOpeningOver } from './repository.js';
 import { settleOver } from '../predictions/service.js';
+import { enqueueSummary } from '../summaries/service.js';
 import { scoreDelivery } from './scoring.js';
 import {
   lockPlayingState, insertBall, saveInnings, saveOver, applyStats, startChase,
@@ -102,5 +103,6 @@ export async function commitDelivery(client, match, seq, chooseDelivery) {
   await transition(client, event, innings, batters, bowlers);
   await advanceCursor(client, event);
   await enqueueBall(client, event);
+  if (event.inningsCompleted) await enqueueSummary(client, event);
   return event;
 }

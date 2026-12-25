@@ -73,3 +73,11 @@ export function createGenerator(config, request = fetch) {
     return z.strictObject({ lines: z.array(z.unknown()) }).parse(output).lines;
   };
 }
+
+export function createHighlightSelector(config, request = fetch) {
+  const system = 'Choose exactly three distinct IDs from these verified cricket facts. Return only JSON {"ids":["id","id","id"]}. Never invent an ID or write a new fact.';
+  return async candidates => {
+    const output = await complete(config, request, system, JSON.stringify(candidates), 128);
+    return z.strictObject({ ids: z.array(z.string()).length(3) }).parse(output).ids;
+  };
+}

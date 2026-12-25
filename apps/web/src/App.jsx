@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { request } from './api.js';
 import { useMatch } from './useMatch.js';
-import { Feed, Scorecard, Scoreboard } from './Score.jsx';
+import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
 
 const views = ['Feed', 'Scorecard', 'Predict', 'Chat', 'Ask'];
 
 function MatchCentre({ id, session, signIn }) {
   const [view, setView] = useState('Feed');
-  const data = useMatch(id, session);
+  const data = useMatch(id, session, view);
   const { match, connection, error, refresh, leaderboard } = data;
   if (!match) return error
     ? <div className="notice" role="alert">{error.message} <button onClick={refresh}>Try again</button></div>
@@ -24,7 +24,7 @@ function MatchCentre({ id, session, signIn }) {
     <div className="columns">
       <section className="panel" aria-label={view}>
         {view === 'Feed' && <Feed data={data} />}
-        {view === 'Scorecard' && <Scorecard data={data} />}
+        {view === 'Scorecard' && <><Scorecard data={data} /><Highlights data={data} /></>}
         {['Predict', 'Chat', 'Ask'].includes(view) &&
           <FanPanel key={view + (session?.user.id ?? '')} {...{ view, session, signIn, data }} />}
       </section>

@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**G2 grounded innings highlights.** Worktree `/private/tmp/kl-g2`, branch `feat/innings-highlights`, base `c28a72d1968b63d58d63dfbca1207d51a725e04f`. Local verification uses a controlled provider and isolated PostgreSQL. Resume with `gh pr list --state all --head feat/innings-highlights`. Live Sarvam, deployment and grading approvals remain separate. Next after merge is the offline scorecard.
+
 **G1 two hubs.** Worktree `/private/tmp/kl-g1`, branch `feat/two-hub-release`, base `e6ddb09a11b5393e18bdfd81ff4a878f3d7cd8f9`. Loopback proxy and integration checks passed. Recover the PR with `gh pr list --state all --head feat/two-hub-release`. Required review and CI gate merge. Continue to G2 grounded innings highlights afterward.
 
 **Local release rehearsal.** Worktree `/private/tmp/kl-local-release`, branch `feat/local-release`, base `89ba27da1f9af0921a76798cc157af31b30241fe`. Docker images and loopback HTTP, WS and restart passed. Review the exact head and required CI on the private PR before merge. Continue to G1 two-instance verification next. Resolve the provider dependency disposition and obtain owner approval before live operation.

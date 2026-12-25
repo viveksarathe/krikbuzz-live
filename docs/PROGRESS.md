@@ -64,3 +64,5 @@ The organizer confirmed the three-second delivery requirement. The simulator now
 The release Compose stack built and passed an isolated Nginx smoke test, including WebSocket replay after simulator restart. G1 adds the second API replica and failover tests.
 
 The G1 local rehearsal distributed 50 clients across two containers. All 25 connections affected by replica loss recovered and resumed live through the surviving hub.
+
+G2 adds three innings highlights with verified evidence, bounded retries and a labeled fallback. Real provider selection for G2 remains unverified.

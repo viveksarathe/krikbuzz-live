@@ -6,6 +6,8 @@ import { startCommentary } from '../../apps/api/src/modules/commentary/worker.js
 import { processBatch } from '../../apps/api/src/modules/commentary/service.js';
 import { advanceDelivery, initializeMatch } from '../../apps/api/src/modules/match/service.js';
 import { createTestSchema } from './helpers/postgres.js';
+import { runDispatcher } from '../../apps/api/src/realtime/outbox.js';
+import { summaryRequestType } from '../../apps/api/src/modules/summaries/service.js';
 
 let database;
 let scope;
@@ -150,6 +152,25 @@ it.skipIf(!redis).each([401, 429])('respects a provider %i without immediately r
   });
   try {
     await expect.poll(() => request.mock.calls.length, { timeout: 5000 }).toBe(1);
+    await expect.poll(worker.providerPaused).toBe(1);
+    await database.pool.query(`
+      INSERT INTO outbox_events (id, match_id, event_type, dedupe_key, payload)
+      VALUES (gen_random_uuid(), 'demo', $1, 'cooldown-probe', '{}')`, [summaryRequestType]);
+    const signal = new AbortController();
+    const publish = vi.fn();
+    const isPaused = vi.fn(worker.providerPaused);
+    const summaryDispatcher = runDispatcher(database.pool, publish, signal.signal,
+      { types: [summaryRequestType], isPaused, pollMs: 10 });
+    try {
+      await expect.poll(() => isPaused.mock.calls.length).toBeGreaterThan(1);
+      expect(publish).not.toHaveBeenCalled();
+      const { rows } = await database.pool.query('SELECT attempts, lease_token FROM outbox_events WHERE event_type = $1',
+        [summaryRequestType]);
+      expect(rows).toEqual([{ attempts: 0, lease_token: null }]);
+    } finally {
+      signal.abort();
+      await summaryDispatcher;
+    }
     await new Promise(resolve => setTimeout(resolve, 2200));
     expect(request).toHaveBeenCalledTimes(1);
     expect((await database.pool.query('SELECT seq FROM ball_commentary')).rows).toEqual([]);

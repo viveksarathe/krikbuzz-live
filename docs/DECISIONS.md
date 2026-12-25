@@ -113,3 +113,7 @@ The brief requires a ball at least every three seconds. Schedule a maximum live 
 Keep development Compose separate. The release profile publishes Nginx on loopback, uses one init job before the application starts, and keeps storage and workers on the Compose network. Only API containers opt into a non-loopback Node bind. The AI profile requires explicit enablement. Use the same release stack for G1.
 
 G1 scales the stateless API service via a Compose overlay. Nginx re-resolves the upstream through Docker DNS and uses a bounded connect timeout while a stopped address is still cached.
+
+G2 stores one durable internal outbox request per newly completed innings. The summary worker processes one request per batch. On the third failed selection, or a provider authorization rejection, persist three verified facts labeled fallback. Keep results for readers immediately after cycle rollover.
+
+Summary and commentary workers share a provider cooldown. A queued summary stays unclaimed while the cooldown is active.
