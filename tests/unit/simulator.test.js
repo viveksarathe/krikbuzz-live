@@ -56,8 +56,8 @@ it('retries connection failures with a bounded delay and cancels the pending tim
 });
 
 it.each([
-  { intervalMs: undefined, boundary: 3000, ordinary: 2000 },
-  { intervalMs: 2500, boundary: 3000, ordinary: 2500 },
+  { intervalMs: undefined, boundary: 2750, ordinary: 2000 },
+  { intervalMs: 2500, boundary: 2750, ordinary: 2500 },
   { intervalMs: 20, boundary: 20, ordinary: 20 },
 ])('allows $boundary ms for a new over and $ordinary ms between ordinary deliveries', async ({
   intervalMs, boundary, ordinary,

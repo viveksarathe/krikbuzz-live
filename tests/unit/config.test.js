@@ -27,6 +27,7 @@ describe('authentication configuration', () => {
 it('defaults to a two-second tick and rejects invalid simulator cadence', () => {
   expect(readConfig({}).SIM_INTERVAL_MS).toBe(2000);
   expect(readConfig({ SIM_INTERVAL_MS: '2500' }).SIM_INTERVAL_MS).toBe(2500);
+  expect(readConfig({ SIM_INTERVAL_MS: '3000' }).SIM_INTERVAL_MS).toBe(2750);
   for (const value of ['0', '-1', 'NaN', '1.5', '3001']) {
     expect(() => readConfig({ SIM_INTERVAL_MS: value })).toThrow('SIM_INTERVAL_MS');
   }

@@ -29,4 +29,4 @@ Run `npm test`, `npm run test:integration`, `npm run test:e2e` and `npm run test
 - Why must the timer and admin use the same transaction? They share the match lock and see the preceding writer's committed lineup and sequence.
 - How does the server recover a missed Redis notification? The room checks PostgreSQL periodically and fills from the last sent sequence.
 - What keeps an answer grounded? The API pins a cycle and sequence before planning, validates the plan and calculates from committed records only.
-- What would you measure before scaling? Database pool usage, outbox age, queue backlog, socket buffers, event-loop lag, per-client latency and provider quota.
+- What could break first at 100,000 connected fans? Start by measuring socket memory, outbound bandwidth, event-loop lag and worst-client latency. Each hub shares the database read for a live ball within a room, then sends a frame to each socket. A burst of reconnects adds historical reads and outbound traffic. Spread connections across hubs, keep sequence-based replay and test the reconnect burst. The current local evidence is for 50 clients.

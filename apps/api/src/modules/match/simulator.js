@@ -1,3 +1,4 @@
+import { maxDemoIntervalMs } from '../../config.js';
 import { chooseDelivery } from './generator.js';
 import { advanceDelivery, initializeMatch } from './service.js';
 
@@ -71,7 +72,7 @@ export async function runSimulator(pool, {
             newOver = event.overCompleted || event.inningsCompleted;
           }
           // Give fans extra time before the first delivery at the live cadence.
-          if (newOver && intervalMs >= 2000) tickMs = 3000;
+          if (newOver && intervalMs >= 2000) tickMs = maxDemoIntervalMs;
         }
         retryMs = intervalMs;
         const elapsed = performance.now() - started;

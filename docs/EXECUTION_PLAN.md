@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Organizer cadence.** Worktree `/private/tmp/kl-demo-cadence`, branch `fix/demo-cadence`, base `3ef55e90d9cf319bc59dabf10d14d2535a605ecc`. The live scheduler leaves 250 ms of headroom under the organizer's three-second interval. The local 50-client and replay measurements are in [TEST_REPORT.md](TEST_REPORT.md#organizer-cadence-validation). Resume the exact-head review and CI gate with `gh pr list --state all --head fix/demo-cadence`. Next work is the local release rehearsal below. The live grader run, deployment and submission remain pending.
+
 **Sarvam browser rehearsal.** Five additional authorized requests verified chat acceptance and rejection, one grounded score answer and two live commentary lines. One valid score question received a refusal. See [TEST_REPORT.md](TEST_REPORT.md) for exact wording and evidence. The demo stays in disabled mode. A continuous AI allowance and release approvals are pending. Documentation worktree `/private/tmp/kl-sarvam-browser`, branch `docs/sarvam-browser-rehearsal`, base `e9de052a6ebc10446af70fa7bd4f5c8d78f225e5`. Recover its PR with `gh pr list --state all --head docs/sarvam-browser-rehearsal`.
 
 **Prediction feedback.** [PR #14](https://github.com/viveksarathe/krikbuzz-live/pull/14) from `/private/tmp/kl-predict`, branch `fix/prediction-feedback`, base `de15c8b4734f1e347d24e362e1d131ef4d36d9e5`. The branch tip contains confirmation, personal results, boundary timing and the review fixes for keyboard focus and cycle rollover. Check `gh pr view 14` and `gh pr checks 14` for the exact head, review and Foundation checks before merging. After merge, fast-forward the clean demo checkout and restart only the simulator. Live AI and release approvals remain pending.
@@ -35,9 +37,14 @@ Node 24 is pinned by `.nvmrc` and the CI workflow. Use a Node version manager or
 
 ## Remaining milestones
 
+The organizer's supplied brief confirms the existing REST and WebSocket paths, the always-live match ID `demo`, a delivery at least every three seconds, and a live-link test of 50 clients receiving every ball within one second with reconnect replay. No deadline, publishing instructions or judging availability dates were supplied in that brief.
+
 | Priority | Depends on | Slice and acceptance |
 |---|---|---|
-| Later | Core passes, owner approval where applicable | **G1/G2 and release.** Two-replica behavior, exactly three grounded highlights, deployment and public submission only after explicit authorization. Preserve Docker/EC2 and the locked stack. |
+| 1 | Latest private main | **Local release rehearsal.** Package the API, web, simulator, outbox and AI worker for Docker/EC2. Rehearse the production proxy, health, upgrade and restart paths locally. Verify the existing npm advisories and record the production dependency disposition. |
+| 2 | Local release and owner approvals | **Live grading run.** Verify the live URL, the required endpoints and the 50-client fan-out and replay. Verify continuous, grounded Sarvam commentary, Ask and moderation on the approved target. |
+| 3 | Live grading run and submission instructions | **Walkthrough and handoff.** Rehearse replay, evidence and the first bottlenecks at 100,000 connected fans. Verify judge access and the submission only after explicit authorization. |
+| Optional | Mandatory checks first | **G1/G2.** Two-replica behavior and exactly three grounded highlights per ended innings. Bonus work depends on time and owner priorities. |
 
 
 ## Earlier setup evidence

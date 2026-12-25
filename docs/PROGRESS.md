@@ -56,3 +56,7 @@ Fans can review the range before submitting and compare each guess with the actu
 Five authorized requests verified moderation, Ask and a two-ball commentary batch in an isolated test schema. The demo still has AI disabled. [Test evidence](TEST_REPORT.md)
 
 The capped browser rehearsal confirmed moderation, evidence display and live commentary. One valid score question was refused. Use the verified wording in the walkthrough. [Browser evidence](TEST_REPORT.md#live-sarvam-browser-rehearsal)
+
+## Organizer cadence
+
+The organizer confirmed the three-second delivery requirement. The simulator now targets 2.75 seconds at over boundaries. A real local simulator run reached 50 WebSocket clients and recovered a reconnect in sequence. The grader's live-link run remains pending.
