@@ -15,7 +15,9 @@ process.once('SIGINT', () => shutdown.abort());
 process.once('SIGTERM', () => shutdown.abort());
 
 function send(device, payload, ttl) {
-  return webPush.sendNotification(device, JSON.stringify(payload), { TTL: ttl, timeout: 5000 });
+  return webPush.sendNotification(device, JSON.stringify(payload), {
+    TTL: ttl, timeout: 5000, topic: `wicket-${payload.seq}`,
+  });
 }
 try {
   await runDispatcher(pool, (job, attempts) => processPushJob(pool, send, job, attempts),

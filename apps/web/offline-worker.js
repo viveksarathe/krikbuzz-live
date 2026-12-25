@@ -28,29 +28,18 @@ export function installOfflineSupport(version, assets) {
     }
   });
 
-  const seenName = 'krikbuzz-wicket-notifications-v1';
-  let notifications = Promise.resolve();
-  async function showWicket(data) {
-    if (!data || !Number.isSafeInteger(data.seq) || data.seq < 1 ||
-        !Number.isSafeInteger(data.runs) || data.runs < 0 ||
-        !Number.isSafeInteger(data.wickets) || data.wickets < 1 || data.wickets > 10 ||
-        !Number.isFinite(data.expiresAt) || data.expiresAt <= Date.now()) return;
-    const key = new URL('/_wicket/' + data.seq, worker.location.origin).href;
-    const seen = await cacheStorage.open(seenName);
-    if (await seen.match(key)) return;
-    await worker.registration.showNotification('Wicket in Krikbuzz Live', {
-      body: `Score ${data.runs}/${data.wickets} · Ball ${data.seq}`,
-      tag: `krikbuzz-wicket-${data.seq}`, icon: '/icon-192.png',
-    });
-    await seen.put(key, new Response('shown'));
-    const keys = await seen.keys();
-    await Promise.all(keys.slice(0, Math.max(0, keys.length - 128)).map(old => seen.delete(old)));
-  }
   worker.addEventListener('push', event => {
     let data;
     try { data = event.data?.json(); } catch { return; }
-    notifications = notifications.catch(() => {}).then(() => showWicket(data));
-    event.waitUntil(notifications);
+    if (!data || !Number.isSafeInteger(data.seq) || data.seq < 1 ||
+        !Number.isSafeInteger(data.runs) || data.runs < 0 ||
+        !Number.isSafeInteger(data.wickets) || data.wickets < 1 || data.wickets > 10) return;
+    // Reuse the tag instead of completing a user-visible push without showing anything.
+    // The provider TTL and topic handle expiry and coalescing before device delivery.
+    event.waitUntil(worker.registration.showNotification('Wicket in Krikbuzz Live', {
+      body: `Score ${data.runs}/${data.wickets} · Ball ${data.seq}`,
+      tag: `krikbuzz-wicket-${data.seq}`, renotify: false, icon: '/icon-192.png',
+    }));
   });
   worker.addEventListener('notificationclick', event => {
     if (!event.notification.tag.startsWith('krikbuzz-wicket-')) return;

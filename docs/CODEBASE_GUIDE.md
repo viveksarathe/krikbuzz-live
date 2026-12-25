@@ -197,4 +197,4 @@ Walkthrough prompts: Why keep a separate socket cursor? How do guests recover mi
 
 - The signed-in fan opts in to one browser subscription on the demo match. The API records ownership and the opt-in sequence.
 - A committed wicket writes an internal outbox request. The push worker expands it into per-device deliveries, checks ownership and activity, and uses the provider only while the alert is fresh.
-- The production service worker deduplicates notification tags and opens the match when a fan taps an alert.
+- The production service worker reuses a per-wicket notification tag without re-alerting and opens the match when a fan taps an alert.
