@@ -156,7 +156,9 @@ function useStream(id, enabled, cache, refresh) {
         } else if (event.type === 'chat' || event.type === 'leaderboard') {
           refresh('/' + event.type);
         } else if (event.type === 'innings_summary') {
-          refresh('/summaries');
+          // A read started before the summary committed may still be in flight.
+          cache.cancelQueries({ queryKey: ['match', id, '/summaries'] })
+            .then(() => { if (!controller.signal.aborted) refresh('/summaries'); });
         }
       };
       socket.onclose = retry;

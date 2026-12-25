@@ -128,18 +128,29 @@ async function watch(page, role = 'fan', failHistory = false, extra = []) {
 
 test('the scorecard shows late innings highlights and their evidence', async ({ page }) => {
   const { sockets, summaries } = await watch(page);
-  await page.getByRole('button', { name: 'Scorecard', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Innings highlights' })).toHaveCount(0);
-  summaries.push({ cycleId, cycleNo: 1, innings: 1, finalSeq: 3, source: 'ai', highlights: [
-    { id: 'total', text: '6 runs scored.', sourceSeqs: [3] },
-    { id: 'wickets', text: '0 wickets lost.', sourceSeqs: [3] },
-    { id: 'overs', text: '0.2 overs completed.', sourceSeqs: [3] },
-  ] });
-  sockets.at(-1).send(JSON.stringify({ type: 'innings_summary', cycleId, innings: 1, finalSeq: 3 }));
-  await page.getByText('Match 1 · Innings 1 · AI selected').click();
-  const panel = page.getByRole('region', { name: 'Innings highlights' });
-  await expect(panel.getByRole('listitem')).toHaveCount(3);
-  await expect(panel.getByText('Evidence: balls 3').first()).toBeVisible();
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  await page.route('**/api/matches/demo/summaries', async route => {
+    started.resolve();
+    await finish.promise;
+    await route.fulfill({ json: { summaries: [] } }).catch(() => {});
+  }, { times: 1 });
+  try {
+    await page.getByRole('button', { name: 'Scorecard', exact: true }).click();
+    await started.promise;
+    summaries.push({ cycleId, cycleNo: 1, innings: 1, finalSeq: 3, source: 'ai', highlights: [
+      { id: 'total', text: '6 runs scored.', sourceSeqs: [3] },
+      { id: 'wickets', text: '0 wickets lost.', sourceSeqs: [3] },
+      { id: 'overs', text: '0.2 overs completed.', sourceSeqs: [3] },
+    ] });
+    sockets.at(-1).send(JSON.stringify({ type: 'innings_summary', cycleId, innings: 1, finalSeq: 3 }));
+    await page.getByText('Match 1 · Innings 1 · AI selected').click();
+    const panel = page.getByRole('region', { name: 'Innings highlights' });
+    await expect(panel.getByRole('listitem')).toHaveCount(3);
+    await expect(panel.getByText('Evidence: balls 3').first()).toBeVisible();
+  } finally {
+    finish.resolve();
+  }
 });
 
 test('guests can watch the live match and navigate without signing in', async ({ page }) => {
