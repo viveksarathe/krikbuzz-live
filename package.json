@@ -22,6 +22,7 @@
     "db:seed": "node --env-file-if-exists=.env database/seeds/demo.js",
     "db:seed:admin": "node --env-file-if-exists=.env database/seeds/admin.js",
     "test": "vitest run tests/unit tests/contract",
+    "pretest:e2e": "npm run build",
     "test:e2e": "playwright test",
     "test:load": "KRIKBUZZ_LOAD=1 vitest run tests/integration/realtime.test.js",
     "test:integration": "vitest run --dir tests/integration",

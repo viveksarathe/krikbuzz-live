@@ -117,3 +117,5 @@ G1 scales the stateless API service via a Compose overlay. Nginx re-resolves the
 G2 stores one durable internal outbox request per newly completed innings. The summary worker processes one request per batch. On the third failed selection, or a provider authorization rejection, persist three verified facts labeled fallback. Keep results for readers immediately after cycle rollover.
 
 Summary and commentary workers share a provider cooldown. A queued summary stays unclaimed while the cooldown is active.
+
+Store one public scorecard snapshot per browser origin. Cache the versioned production shell in the service worker and keep authenticated requests and responses outside offline storage.

@@ -254,3 +254,9 @@ The focused realtime integration suite passed all four cases with isolated Postg
 The first focused unit run failed because the new summary service did not exist. On Node 24.24.0, lint, build and 141 unit and contract tests passed after implementation. The focused PostgreSQL summary and outbox suites passed four tests, including a chase ending on a wide, cycle rollover, retry exhaustion and duplicate processing. Both the mobile and desktop browser cases showed the three late highlights and their evidence after a summary event. The provider selection was controlled in these tests. No live calls or deployed verification ran.
 
 A full integration run passed 84 cases. An initial full browser run hit an in-flight summary read race on desktop. The regression test now holds the stale read open while sending the summary event. After the fix all 26 Chromium cases passed and the build succeeded. Provider cooldown tests verified that eligible pending work keeps its attempt count and lease untouched during 401 and 429 pauses. All 13 cases in the three affected integration suites passed after that change.
+
+## Offline scorecard
+
+Node 24.24.0 passed lint, 141 unit and contract tests, the production build with its generated service worker, and all nine match REST cases. The initial lint run flagged browser cache globals in the test. Both Chromium viewports then passed the production-build offline reload, public-only cache inspection, empty offline state and return to Live. The tests used isolated PostgreSQL and a loopback server.
+
+Independent review found the browser can report online while the match API is unreachable. Both Chromium viewports verified the saved scorecard and successful retry with the initial match request blocked while the browser still reported online. Lint and the production build also passed.

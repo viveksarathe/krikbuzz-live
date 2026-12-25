@@ -1,16 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { request } from './api.js';
 import { useMatch } from './useMatch.js';
 import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
+import { loadScorecard, saveScorecard } from './offline.js';
 
 const views = ['Feed', 'Scorecard', 'Predict', 'Chat', 'Ask'];
+
+function subscribeOnline(change) {
+  window.addEventListener('online', change);
+  window.addEventListener('offline', change);
+  return () => {
+    window.removeEventListener('online', change);
+    window.removeEventListener('offline', change);
+  };
+}
+
+function OfflineScorecard({ retry }) {
+  const snapshot = loadScorecard();
+  return <div className="shell">
+    <header><h1>Krikbuzz Live</h1></header>
+    <main className="panel">
+      <h2>Offline scorecard</h2>
+      {retry && <p>Live match is temporarily unavailable. <button onClick={retry}>Try again</button></p>}
+      {snapshot ? <>
+        <p role="status">Saved through ball {snapshot.card.lastSeq} · Last updated {new Date(snapshot.savedAt).toLocaleString()}</p>
+        <Scorecard data={{ match: { teams: snapshot.teams }, card: snapshot.card }} />
+      </> : <p role="status">No saved scorecard. Open a scorecard while online to save it for later.</p>}
+    </main>
+  </div>;
+}
 
 function MatchCentre({ id, session, signIn }) {
   const [view, setView] = useState('Feed');
   const data = useMatch(id, session, view);
-  const { match, connection, error, refresh, leaderboard } = data;
+  const { match, connection, error, refresh, leaderboard, card } = data;
+  useEffect(() => {
+    if (import.meta.env.PROD && view === 'Scorecard' && match && card) saveScorecard(match, card);
+  }, [view, match, card]);
   if (!match) return error
     ? <div className="notice" role="alert">{error.message} <button onClick={refresh}>Try again</button></div>
     : <p role="status">Loading match…</p>;
@@ -36,12 +64,16 @@ function MatchCentre({ id, session, signIn }) {
 }
 
 export default function App() {
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
   const [session, setSession] = useState(null);
   const [account, setAccount] = useState(false);
   const [selected, setSelected] = useState(null);
-  const list = useQuery({ queryKey: ['matches'], queryFn: ({ signal }) => request('/api/matches', { signal }) });
+  const list = useQuery({ queryKey: ['matches'], enabled: online, queryFn: ({ signal }) => request('/api/matches', { signal }) });
   const matches = list.data?.matches ?? [];
   const id = selected ?? matches[0]?.id;
+  if (import.meta.env.PROD && !list.data && (!online || list.error)) {
+    return <OfflineScorecard retry={online ? list.refetch : undefined} />;
+  }
   return <div className="shell">
     <a className="skip" href="#match">Skip to match</a>
     <header>

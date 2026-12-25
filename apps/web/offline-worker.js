@@ -1,0 +1,30 @@
+export function installOfflineSupport(version, assets) {
+  const worker = globalThis;
+  const prefix = 'krikbuzz-shell-';
+  const name = prefix + version;
+  const cacheStorage = worker.caches;
+  const allowed = new Set(assets.map(path => new URL(path, worker.location.origin).href));
+
+  worker.addEventListener('install', event => {
+    const requests = assets.map(path => new Request(path, { cache: 'reload', redirect: 'error' }));
+    event.waitUntil(cacheStorage.open(name).then(cache => cache.addAll(requests)));
+  });
+  worker.addEventListener('activate', event => {
+    event.waitUntil(cacheStorage.keys().then(async keys => {
+      await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== name)
+        .map(key => cacheStorage.delete(key)));
+      await worker.clients.claim();
+    }));
+  });
+  worker.addEventListener('fetch', event => {
+    const { request } = event;
+    const url = new URL(request.url);
+    if (request.method !== 'GET' || url.origin !== worker.location.origin ||
+        url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname === '/ws') return;
+    if (request.mode === 'navigate') {
+      event.respondWith(fetch(request).catch(async () => (await cacheStorage.open(name)).match('/index.html')));
+    } else if (allowed.has(request.url)) {
+      event.respondWith(cacheStorage.open(name).then(async cache => (await cache.match(request)) ?? fetch(request)));
+    }
+  });
+}
