@@ -107,3 +107,7 @@ Rehearse Ask with “What is the current match score in runs and wickets?” A s
 ## Organizer cadence
 
 The brief requires a ball at least every three seconds. Schedule a maximum live tick of 2750 ms to allow for timing variation. Keep default ordinary deliveries at 2000 ms. Give the extra time at over, innings and cycle boundaries and retain the existing first-delivery lock.
+
+## Release stack
+
+Keep development Compose separate. The release profile publishes Nginx on loopback, uses one init job before the application starts, and keeps storage and workers on the Compose network. Only API containers opt into a non-loopback Node bind. The AI profile requires explicit enablement. Use the same release stack for G1.

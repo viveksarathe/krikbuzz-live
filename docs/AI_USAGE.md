@@ -59,3 +59,5 @@ The owner authorized use of the configured Sarvam key for a bounded test. `sarva
 The browser rehearsal used five further authorized requests and synthetic match data. Sarvam reported 5,136 input tokens and 99 output tokens across the rehearsal and its retry. No account billing or weekly quota percentage was verified.
 
 The root compared the supplied organizer brief with the routes, adjusted the simulator timing and ran a 50-client loopback check. This check sent zero Sarvam requests.
+
+The Primary Developer built and tested the isolated release stack. The AI profile remained disabled throughout the rehearsal.

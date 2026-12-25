@@ -174,3 +174,9 @@ The M6 retry path starts in `services/sarvam.js` where complete preserves HTTP s
 | playwright.config.js and tests/e2e | match.spec.js drives fixtures and live.spec.js starts an isolated API and proxy. CI installs Chromium. Root and web package manifests supply Vite, React Query and Playwright. |
 
 Walkthrough prompts: Why keep a separate socket cursor? How do guests recover missed messages? What happens on a stale snapshot? Where are private account details stored? Which tests connect to real services?
+
+## Release stack
+
+- `Dockerfile` builds the Vite assets and packages production Node dependencies. Both application images run as non-root users.
+- `compose.release.yaml` starts PostgreSQL and Redis, runs migrations and seeding once per init invocation, and then starts the API, simulator and outbox. The commentary worker is in the optional AI profile.
+- `infra/nginx/default.conf` serves the built app, proxies API calls and forwards WebSocket upgrades. `tests/load/release-smoke.js` verifies the public paths against an isolated loopback stack.

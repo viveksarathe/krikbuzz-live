@@ -232,3 +232,11 @@ All five provider requests returned HTTP 200. The separate unrelated-question br
 Node 24.24.0. The baseline passed 139 unit and contract tests. Updating the timing assertions first produced the expected three failures against the old 3000 ms target. After the fix, all 139 unit and contract tests, 82 PostgreSQL/Redis integration tests and 24 Chromium cases passed. Lint and build passed. Vite reported two socket resets at browser teardown. npm reported three moderate advisories during installation. The production dependency review remains open.
 
 A one-off local check ran the real simulator, outbox, HTTP history and single WebSocket hub against an isolated PostgreSQL schema and temporary Redis. All 50 synchronized clients received all 16 deliveries in order, for 800 frames. The maximum delivery interval was 2767 ms. The two over-boundary samples were 2739 and 2767 ms. The largest event-timestamp-to-receipt interval was 121 ms on the shared local clock, with no frame over one second. A separate reconnect from seq 8 received seqs 9–12 before sync completed and continued live through seq 16. This evidence covers loopback only. The official 50-client check on the live URL and continuous AI validation have yet to run.
+
+## Local release rehearsal
+
+Node 24.24.0 passed lint, 140 unit and contract cases, and build. Compose 5.8.1 validated the release file and built both images. The isolated stack started PostgreSQL, Redis and the one-shot init, then reported API readiness. Only Nginx published a host port. API and web UIDs were 1000 and 101.
+
+`node tests/load/release-smoke.js http://127.0.0.1:5286` passed before and after restarting the simulator. The first WS check replayed from cursor 13 through 14 and saw live seq 15. After restart the API returned the two contiguous balls after checkpoint 15 through 17. The production build, signup and login passed through Nginx both times. TLS, deployed checks and live AI were outside this rehearsal.
+
+`npm audit --omit=dev` reported three moderate entries for BullMQ and its cron-parser and semver dependencies. npm's suggested BullMQ update crosses a major version. The current queue uses a fixed numeric interval and passes no fan-provided cron expressions or version ranges to those parsers. Track the update and compatibility checks before live operation.

@@ -49,6 +49,8 @@ Stop local containers with `docker compose stop` (preserves data). Do not use `d
 
 ## Documentation
 
+- [Local release rehearsal](docs/RELEASE.md)
+
 - [Codex development specification](KRIKBUZZ_CODEX_CONTEXT.md)
 - [Persistent development instructions](AGENTS.md)
 - [Architecture](ARCHITECTURE.md)
