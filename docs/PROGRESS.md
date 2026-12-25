@@ -50,3 +50,7 @@ M7 merged in PR #12. The current workflow and owner-gated release steps are trac
 ## Prediction feedback
 
 Fans can review the range before submitting and compare each guess with the actual runs and points in the current cycle. The simulator gives a three-second interval at over boundaries on the default cadence.
+
+## Live Sarvam smoke
+
+Five authorized requests verified moderation, Ask and a two-ball commentary batch in an isolated test schema. The demo still has AI disabled. [Test evidence](TEST_REPORT.md)

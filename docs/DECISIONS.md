@@ -97,3 +97,7 @@ Default to GPT-6.2 Sol with medium reasoning and at most two concurrent subagent
 ## Prediction feedback
 
 Use the three-second target between overs, innings and cycles for the default two-second simulator. Keep faster test intervals. The live clock continues while a fan reviews a choice. The first delivery still closes the window. A new cycle, innings or over clears the draft. Only completed predictions show actual runs, including extras. The table and total cover the current cycle.
+
+## Live Sarvam smoke
+
+Use a finite request cap and an isolated demo fixture for provider checks. Continuous commentary and public AI usage require a separately approved quota and spending limit.
