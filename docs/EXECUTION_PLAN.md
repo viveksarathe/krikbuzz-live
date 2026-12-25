@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Sarvam browser rehearsal.** Five additional authorized requests verified chat acceptance and rejection, one grounded score answer and two live commentary lines. One valid score question received a refusal. See [TEST_REPORT.md](TEST_REPORT.md) for exact wording and evidence. The demo stays in disabled mode. A continuous AI allowance and release approvals are pending. Documentation worktree `/private/tmp/kl-sarvam-browser`, branch `docs/sarvam-browser-rehearsal`, base `e9de052a6ebc10446af70fa7bd4f5c8d78f225e5`. Recover its PR with `gh pr list --state all --head docs/sarvam-browser-rehearsal`.
+
 **Prediction feedback.** [PR #14](https://github.com/viveksarathe/krikbuzz-live/pull/14) from `/private/tmp/kl-predict`, branch `fix/prediction-feedback`, base `de15c8b4734f1e347d24e362e1d131ef4d36d9e5`. The branch tip contains confirmation, personal results, boundary timing and the review fixes for keyboard focus and cycle rollover. Check `gh pr view 14` and `gh pr checks 14` for the exact head, review and Foundation checks before merging. After merge, fast-forward the clean demo checkout and restart only the simulator. Live AI and release approvals remain pending.
 
 **M2.3 merged.** [PR #6](https://github.com/viveksarathe/krikbuzz-live/pull/6) merged the independently approved head `6bdd9542e49504725728ad4c656d951ebd9056fd` into main at `36a0c8d51c30bd2ce94ca2ef21fd7ee32c816f08`. [Foundation checks](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51525469349) passed. The fetched merge tree matches the proposed head. Private GitHub access is restored. Keep all earlier worktrees and untracked skills intact.

@@ -54,3 +54,5 @@ Fans can review the range before submitting and compare each guess with the actu
 ## Live Sarvam smoke
 
 Five authorized requests verified moderation, Ask and a two-ball commentary batch in an isolated test schema. The demo still has AI disabled. [Test evidence](TEST_REPORT.md)
+
+The capped browser rehearsal confirmed moderation, evidence display and live commentary. One valid score question was refused. Use the verified wording in the walkthrough. [Browser evidence](TEST_REPORT.md#live-sarvam-browser-rehearsal)

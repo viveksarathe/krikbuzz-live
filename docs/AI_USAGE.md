@@ -55,3 +55,5 @@ A native implementation agent handled timing and the authenticated prediction re
 ## Live Sarvam smoke
 
 The owner authorized use of the configured Sarvam key for a bounded test. `sarvam-105b-conversations` handled five requests with synthetic cricket inputs. The provider reported 5,135 input tokens and 124 output tokens. No billing or quota balance was read. The continuous worker was not started.
+
+The browser rehearsal used five further authorized requests and synthetic match data. Sarvam reported 5,136 input tokens and 99 output tokens across the rehearsal and its retry. No account billing or weekly quota percentage was verified.
