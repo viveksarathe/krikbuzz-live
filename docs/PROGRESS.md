@@ -46,3 +46,7 @@ PR #11 merged the worker and grounded Ask endpoint. M7 replaces the setup screen
 ## Autonomous workflow update
 
 M7 merged in PR #12. The current workflow and owner-gated release steps are tracked in [EXECUTION_PLAN.md](EXECUTION_PLAN.md).
+
+## Prediction feedback
+
+Fans can review the range before submitting and compare each guess with the actual runs and points in the current cycle. The simulator gives a three-second interval at over boundaries on the default cadence.

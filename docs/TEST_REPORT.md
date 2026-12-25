@@ -210,3 +210,9 @@ The first expanded Chromium run passed 18 of 20 cases. The retry tests restored 
 ## Autonomous workflow update
 
 PR #12 passed [Foundation checks](https://github.com/viveksarathe/krikbuzz-live/actions/runs/51662175555) on reviewed head `4f6107c26bd53cb234757f8e26a7bca0234b3a67`. Local lint, build, 136 unit and contract tests, 82 integration tests and 20 Chromium cases passed. The final merge was `a908cea8d4bdf4e9bfef36e979771c4a77e5eeb6`. Python 3.14 tomllib validated the four Codex configurations against the model defaults, concurrency cap, security settings and merge policy.
+
+## Prediction feedback
+
+On Node 24.24.0 the timing tests initially failed at two boundaries and the mobile test timed out waiting for Change. After the fixes, `npm run lint`, `npm test` (139), `npm run test:integration` (82), `npm run build` and `npm run test:e2e` (22) passed with dedicated PostgreSQL and Redis. The browser run logged two Vite proxy resets during teardown. Mobile and desktop checked confirmation, a wide closing the window and a 6–10 guess earning 3 points for 11 runs. The integration suite covered extras, zero and cancelled overs. No live AI or deployed checks ran.
+
+Review of PR #14 exposed two more failures on mobile. The Confirm control lost focus and a final snapshot could hide the next opening window. After restoring focus and refreshing finished snapshots, lint, 139 unit and contract tests, build and all 24 Chromium cases passed. The wide test now checks that the draft survives the preceding over's final ball.

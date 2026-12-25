@@ -27,7 +27,8 @@ export async function readPredictions(pool, matchId, userId) {
   const { rows } = await pool.query(`
     SELECT m.current_cycle_id AS "cycleId", p.id, p.user_id AS "userId", p.innings,
       p.over_no AS "over", p.bucket, p.points, p.status, p.created_at AS "createdAt",
-      p.scored_at AS "scoredAt", o.actual_bucket AS "actualBucket"
+      p.scored_at AS "scoredAt", o.actual_bucket AS "actualBucket",
+      CASE WHEN p.status = 'scored' THEN o.runs END AS "actualRuns"
     FROM matches m
     LEFT JOIN predictions p ON p.cycle_id = m.current_cycle_id AND p.user_id = $2
     LEFT JOIN overs o ON o.cycle_id = p.cycle_id AND o.innings = p.innings AND o.over_no = p.over_no

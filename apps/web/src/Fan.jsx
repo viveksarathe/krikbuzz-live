@@ -47,23 +47,57 @@ export function Rankings({ rows }) {
   </>;
 }
 
+function PredictionChoices({ match, submit, busy }) {
+  const [choice, setChoice] = useState(null);
+  const focusTarget = useRef(null);
+  useEffect(() => {
+    if (choice) focusTarget.current?.focus();
+  }, [choice]);
+  const { innings, predictionOver: over, cycleId } = match;
+  const bucket = choice?.bucket;
+  if (choice?.confirming) return <>
+    <p>Confirm your choice before the first delivery. You can’t change it after submitting.</p>
+    <div className="actions">
+      <button ref={focusTarget} className="primary" disabled={busy}
+        onClick={() => submit('predictions', { innings, over, cycleId, bucket })}>
+        Confirm {bucket.replace('-', '–')} runs
+      </button>
+      <button disabled={busy} onClick={() => setChoice({ bucket, confirming: false })}>Change</button>
+    </div>
+  </>;
+  return <>
+    <p>Choose a run range. Predictions close on the first delivery, including a wide.</p>
+    <div className="actions">
+      {['0-5', '6-10', '11+'].map(range => <button key={range} className="primary"
+        ref={range === bucket ? focusTarget : null}
+        disabled={busy} onClick={() => setChoice({ bucket: range, confirming: true })}>{range.replace('-', '–')}</button>)}
+    </div>
+  </>;
+}
+
 function Prediction({ data, submit, busy }) {
   const { match, predictions } = data;
   const over = match.predictionOver;
-  const hasGuess = predictions.some(p => p.innings === match.innings && p.over === over);
+  const guess = predictions.find(p => p.innings === match.innings && p.over === over);
+  const total = predictions.reduce((sum, p) => sum + (p.points ?? 0), 0);
   return <>
     <h2>Predict the next over</h2>
     <p>{over ? 'Innings ' + match.innings + ' · Over ' + over : 'No open prediction window.'}</p>
-    <div className="actions">
-      {['0-5', '6-10', '11+'].map(bucket => <button key={bucket} className="primary"
-        disabled={busy || !over || hasGuess} onClick={() => submit('predictions', {
-          innings: match.innings, over, cycleId: match.cycleId, bucket,
-        })}>{bucket.replace('-', '–')}</button>)}
-    </div>
-    <p>Exact guess earns 10 points. An adjacent range earns 3.</p>
-    {predictions.length > 0 && <ul>{predictions.map(p => <li key={p.id}>
-      Innings {p.innings}, over {p.over} · {p.bucket} · {p.status === 'scored' ? p.points + ' points' : p.status}
-    </li>)}</ul>}
+    {guess ? <p role="status">Submitted · {guess.bucket.replace('-', '–')} runs</p>
+      : over && <PredictionChoices key={match.cycleId + ':' + match.innings + ':' + over}
+        {...{ match, submit, busy }} />}
+    <p>Exact range earns 10 points, adjacent range earns 3, otherwise 0.</p>
+    {predictions.length > 0 && <section className="results" aria-label="My predictions">
+      <h2>My predictions <span aria-live="polite">{total} points</span></h2>
+      <table>
+        <thead><tr><th>Innings</th><th>Over</th><th>My guess</th><th>Actual runs</th><th>Points</th></tr></thead>
+        <tbody>{predictions.toReversed().map(p => <tr key={p.id}>
+          <td>{p.innings}</td><td>{p.over}</td><td>{p.bucket.replace('-', '–')}</td>
+          {p.status === 'scored' ? <><td>{p.actualRuns ?? p.actualBucket}</td><td><strong>{p.points}</strong></td></>
+            : <td colSpan={2}>{p.status === 'pending' ? 'Waiting for the over to finish' : 'Cancelled'}</td>}
+        </tr>)}</tbody>
+      </table>
+    </section>}
   </>;
 }
 

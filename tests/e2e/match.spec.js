@@ -79,7 +79,8 @@ async function watch(page, role = 'fan', failHistory = false, extra = []) {
     const latest = balls.at(-1);
     const since = Number(searchParams.get('since'));
     const until = Number(searchParams.get('until') ?? latest.seq);
-    const snapshot = { ...match, lastSeq: latest.seq, score: { ...match.score, ...latest.score } };
+    const snapshot = { ...match, lastSeq: latest.seq, predictionOver: latest.over + 1,
+      score: { ...match.score, ...latest.score } };
     const fixtures = {
       '/api/matches': { matches: [snapshot] },
       '/api/matches/demo': snapshot,
@@ -102,7 +103,25 @@ async function watch(page, role = 'fan', failHistory = false, extra = []) {
   await expect(page.getByText('Krikbuzz Live', { exact: true })).toBeVisible();
   await expect(page.getByText('6/0', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Live', { exact: true }).first()).toBeVisible();
-  return { sockets, cursors, balls, posts };
+  function play(runs, wide = false) {
+    const previous = balls.at(-1).score;
+    const seq = balls.length + 1;
+    const over = Math.floor(previous.legalBalls / 6) + 1;
+    const legalBalls = previous.legalBalls + Number(!wide);
+    const total = previous.runs + runs;
+    const ball = {
+      ...delivery(seq, total), over, overNo: over,
+      deliveryInOver: balls.filter(b => b.over === over).length + 1,
+      legalBallNo: legalBalls, legalBallInOver: legalBalls - (over - 1) * 6,
+      batRuns: wide ? 0 : runs, totalRuns: runs, extraRuns: wide ? runs : 0,
+      extraType: wide ? 'wide' : 'none', isLegal: !wide, overCompleted: !wide && legalBalls % 6 === 0,
+      score: { ...previous, runs: total, extras: previous.extras + (wide ? runs : 0), legalBalls,
+        overs: Math.floor(legalBalls / 6) + '.' + legalBalls % 6, runRate: 6 * total / legalBalls },
+    };
+    balls.push(ball);
+    sockets.at(-1).send(JSON.stringify(ball));
+  }
+  return { sockets, cursors, balls, posts, predictions, play };
 }
 
 test('guests can watch the live match and navigate without signing in', async ({ page }) => {
@@ -140,13 +159,28 @@ test('reconnects from the last applied sequence and replays missed balls', async
 });
 
 test('fans can predict, post to chat and ask a question with their authenticated session', async ({ page }) => {
-  const { posts } = await watch(page);
+  const { posts, predictions, play } = await watch(page);
   await signIn(page);
   await button(page, 'Predict').click();
+  await button(page, '0–5').click();
+  await expect(page.getByText('Innings 1 · Over 2')).toBeVisible();
+  await expect(button(page, 'Confirm 0–5 runs')).toBeFocused();
+  await button(page, 'Change').click();
+  await expect(button(page, '0–5')).toBeFocused();
   await button(page, '6–10').click();
+  await expect(posts).toHaveLength(0);
+  await button(page, 'Confirm 6–10 runs').click();
   await expect.poll(() => posts[0]).toMatchObject({
-    pathname: '/api/matches/demo/predictions', data: { innings: 1, over: 2, bucket: '6-10' },
+    pathname: '/api/matches/demo/predictions', data: { cycleId, innings: 1, over: 2, bucket: '6-10' },
   });
+  await expect(page.getByText('Waiting for the over to finish')).toBeVisible();
+  await expect(button(page, 'Confirm 6–10 runs')).toHaveCount(0);
+  Object.assign(predictions[0], { status: 'scored', points: 3, actualRuns: 11, actualBucket: '11+' });
+  // Finish the first over, then score 11 across the second.
+  for (const runs of [0, 0, 0, 0, 2, 2, 2, 2, 2, 1]) play(runs);
+  await expect(page.getByRole('row', { name: /1.*2.*6–10.*11.*3/ })).toBeVisible();
+  await expect(page.getByText('3 points', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   await button(page, 'Chat').click();
   await page.getByLabel('Message', { exact: true }).fill('Lovely shot!');
   await button(page, 'Send').click();
@@ -158,6 +192,38 @@ test('fans can predict, post to chat and ask a question with their authenticated
   await expect(page.getByText('Harbor XI has six runs.')).toBeVisible();
   expect(posts[2]).toEqual({ pathname: '/api/matches/demo/ask', data: { question: 'How many runs?' } });
   await expect(button(page, 'Simulate ball')).toHaveCount(0);
+});
+
+test('a draft expires on the first delivery and never carries into the next over', async ({ page }) => {
+  const { posts, play } = await watch(page);
+  await signIn(page);
+  await button(page, 'Predict').click();
+  await button(page, '11+').click();
+  await expect(button(page, 'Confirm 11+ runs')).toBeVisible();
+  for (let i = 0; i < 4; i++) play(0);
+  await expect(page.getByText('1.0 overs')).toBeVisible();
+  await expect(button(page, 'Confirm 11+ runs')).toBeVisible();
+  play(1, true);
+  await expect(page.getByText('Innings 1 · Over 3')).toBeVisible();
+  await expect(button(page, 'Confirm 11+ runs')).toHaveCount(0);
+  await expect(button(page, '11+')).toBeEnabled();
+  expect(posts).toHaveLength(0);
+});
+
+test('shows the opening window when a new cycle starts after the final snapshot', async ({ page }) => {
+  const { sockets } = await watch(page);
+  await signIn(page);
+  await button(page, 'Predict').click();
+  await button(page, '6–10').click();
+  let nextCycle = false;
+  await page.route('**/api/matches/demo', route => route.fulfill({ json: nextCycle
+    ? { ...match, cycleId: '00000000-0000-4000-8000-000000000002', lastSeq: 4, predictionOver: 1, score: null }
+    : { ...match, status: 'finished', lastSeq: 4, predictionOver: null } }));
+  sockets.at(-1).send(JSON.stringify({ ...delivery(4, 7), innings: 2, inningsCompleted: true, cycleCompleted: true }));
+  await expect(page.getByText('No open prediction window.')).toBeVisible();
+  nextCycle = true;
+  await expect(page.getByText('Innings 1 · Over 1')).toBeVisible();
+  await expect(button(page, 'Confirm 6–10 runs')).toHaveCount(0);
 });
 
 test('an admin can advance the match using the protected simulation route', async ({ page }) => {

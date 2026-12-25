@@ -80,7 +80,9 @@ For the local load check, set TEST_DATABASE_URL to the isolated test database an
 
 A fan can POST `{innings,over,bucket,cycleId}` to `/api/matches/demo/predictions` with a Bearer token. Use the current snapshot's `predictionOver` and `cycleId`. The cycle ID is optional but protects against rollover. The buckets are `0-5`, `6-10` and `11+`. The first delivery closes the window. A full over scores 10 for an exact guess, 3 for an adjacent bucket and 0 otherwise. Partial overs are cancelled.
 
-GET `/api/matches/demo/predictions/me` returns the current fan's own guesses. GET `/api/matches/demo/leaderboard` is public. A settled over with predictions triggers a WebSocket leaderboard event with a cycle and sequence checkpoint.
+GET `/api/matches/demo/predictions/me` returns the current fan's own guesses. The `actualRuns` field includes extras for scored overs and is null otherwise. GET `/api/matches/demo/leaderboard` is public. A settled over with predictions triggers a WebSocket leaderboard event with a cycle and sequence checkpoint.
+
+Choose a range in Predict and confirm it before the first delivery of the target over. The default simulator targets two seconds between balls and three seconds before a new over. The clock runs during confirmation.
 
 ## Chat
 

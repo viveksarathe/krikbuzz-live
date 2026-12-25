@@ -55,6 +55,40 @@ it('retries connection failures with a bounded delay and cancels the pending tim
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it.each([
+  { intervalMs: undefined, boundary: 3000, ordinary: 2000 },
+  { intervalMs: 2500, boundary: 3000, ordinary: 2500 },
+  { intervalMs: 20, boundary: 20, ordinary: 20 },
+])('allows $boundary ms for a new over and $ordinary ms between ordinary deliveries', async ({
+  intervalMs, boundary, ordinary,
+}) => {
+  vi.useFakeTimers();
+  const controller = new AbortController();
+  const client = Object.assign(new EventEmitter(), {
+    query: vi.fn().mockResolvedValue({ rows: [{ acquired: true }] }),
+    release: vi.fn(),
+  });
+  vi.spyOn(service, 'initializeMatch').mockResolvedValue({ created: true });
+  const advance = vi.spyOn(service, 'advanceDelivery')
+    .mockResolvedValueOnce({ seq: 1, isLegal: false })
+    .mockResolvedValueOnce({ seq: 2, overCompleted: true })
+    .mockResolvedValueOnce({ seq: 3, inningsCompleted: true })
+    .mockResolvedValueOnce({ seq: 4, inningsCompleted: true, cycleCompleted: true })
+    .mockResolvedValue({ seq: 5 });
+  const worker = runSimulator({ connect: async () => client }, { signal: controller.signal, intervalMs });
+  try {
+    for (const [count, wait] of [boundary, ordinary, boundary, boundary, boundary].entries()) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(advance).toHaveBeenCalledTimes(count);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(advance).toHaveBeenCalledTimes(count + 1);
+    }
+  } finally {
+    controller.abort();
+    await worker;
+  }
+});
+
 it('awaits each tick, skips missed deadlines and drains the in-flight delivery on stop', async () => {
   vi.useFakeTimers();
   const controller = new AbortController();

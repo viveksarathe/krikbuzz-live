@@ -56,22 +56,26 @@ export async function runSimulator(pool, {
       const started = performance.now();
       let delay;
       try {
+        let tickMs = intervalMs;
         leader ??= await tryLead(pool);
         if (signal.aborted) break;
         if (leader) {
-          // A new cycle gets one full tick for opening-over predictions.
           const opening = needsOpening && await initializeMatch(leader, 'demo');
           if (needsOpening && !opening) throw new Error('Seed the demo before running the simulator');
           needsOpening = false;
+          let newOver = opening?.created;
           if (!opening?.created) {
             const event = await advanceDelivery(leader, 'demo', chooseDelivery);
             if (!event) throw new Error('Seed the demo before running the simulator');
             if (event.cycleCompleted) await initializeMatch(leader, 'demo');
+            newOver = event.overCompleted || event.inningsCompleted;
           }
+          // Give fans extra time before the first delivery at the live cadence.
+          if (newOver && intervalMs >= 2000) tickMs = 3000;
         }
         retryMs = intervalMs;
         const elapsed = performance.now() - started;
-        delay = elapsed >= intervalMs ? intervalMs : intervalMs - elapsed;
+        delay = elapsed >= tickMs ? tickMs : tickMs - elapsed;
       } catch (error) {
         leader?.close();
         leader = null;
