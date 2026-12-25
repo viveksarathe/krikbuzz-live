@@ -83,7 +83,7 @@ Start the API and the separate `npm run dev:sim` command from the README. Watch 
 
 | File | Function and responsibility |
 |---|---|
-| package.json, .env.example, config.js, apps/api/src/simulator.js | dev:sim starts one worker. readConfig validates SIM_INTERVAL_MS, default 2000. The entry point handles shutdown and closes the pool. |
+| package.json, .env.example, config.js, apps/api/src/simulator.js | dev:sim starts one worker. readConfig defaults SIM_INTERVAL_MS to 2000 and caps the effective interval at 2750. The simulator uses that same cap at the default cadence before an over starts. The entry point closes the pool on shutdown. |
 | modules/match/simulator.js | tryLead obtains a PostgreSQL session lock. runSimulator awaits one delivery and sleeps until the next tick. A missed deadline skips the catch-up burst. A failed tick releases ownership and retries with backoff. |
 | delivery.js and generator.js | commitDelivery hands chooseDelivery a copy of the locked state and its cycle and sequence. M4 replaced the public hash with a private random draw. The scorer checks it against the original lineup and rules. |
 | app.js and modules/match/routes.js | createMatchRouter mounts guest endpoints and runs authenticate then requireRole for the admin action. historyChunks writes one JSON array in pages with stream backpressure. |

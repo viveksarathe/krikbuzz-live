@@ -82,7 +82,7 @@ A fan can POST `{innings,over,bucket,cycleId}` to `/api/matches/demo/predictions
 
 GET `/api/matches/demo/predictions/me` returns the current fan's own guesses. The `actualRuns` field includes extras for scored overs and is null otherwise. GET `/api/matches/demo/leaderboard` is public. A settled over with predictions triggers a WebSocket leaderboard event with a cycle and sequence checkpoint.
 
-Choose a range in Predict and confirm it before the first delivery of the target over. The default simulator targets two seconds between balls and three seconds before a new over. The clock runs during confirmation.
+Choose a range in Predict and confirm it before the first delivery of the target over. The default simulator targets two seconds between balls and 2.75 seconds before a new over. The 2.75-second scheduling cap leaves room for normal timing variation below the three-second requirement. The clock runs during confirmation.
 
 ## Chat
 

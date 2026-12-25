@@ -103,3 +103,7 @@ Use the three-second target between overs, innings and cycles for the default tw
 Use a finite request cap and an isolated demo fixture for provider checks. Continuous commentary and public AI usage require a separately approved quota and spending limit.
 
 Rehearse Ask with “What is the current match score in runs and wickets?” A shorter score question returned an unsupported answer in one browser run. Keep planner validation in place and record refusals during rehearsal.
+
+## Organizer cadence
+
+The brief requires a ball at least every three seconds. Schedule a maximum live tick of 2750 ms to allow for timing variation. Keep default ordinary deliveries at 2000 ms. Give the extra time at over, innings and cycle boundaries and retain the existing first-delivery lock.
