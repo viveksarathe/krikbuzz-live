@@ -63,3 +63,5 @@ The root compared the supplied organizer brief with the routes, adjusted the sim
 The Primary Developer built and tested the isolated release stack. The AI profile remained disabled throughout the rehearsal.
 
 The Primary Developer ran the two-replica failover check with AI disabled and no provider calls.
+
+G2 gives Sarvam verified candidate IDs and text. The application validates the three chosen IDs and uses only its own stored candidate text and evidence. Tests use a controlled provider and made zero live calls.

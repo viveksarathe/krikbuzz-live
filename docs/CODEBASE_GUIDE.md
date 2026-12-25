@@ -181,3 +181,9 @@ Walkthrough prompts: Why keep a separate socket cursor? How do guests recover mi
 - `compose.release.yaml` starts PostgreSQL and Redis, runs migrations and seeding once per init invocation, and then starts the API, simulator and outbox. The commentary worker is in the optional AI profile.
 - `infra/nginx/default.conf` serves the built app, proxies API calls and forwards WebSocket upgrades. `tests/load/release-smoke.js` verifies the public paths against an isolated loopback stack.
 - `compose.g1.yaml` starts two API containers on the same network. The Nginx upstream refreshes the service addresses through Docker DNS. Each hub uses its own Redis subscriber and reads ordered replay from shared PostgreSQL.
+
+## G2 innings highlights
+
+- `enqueueSummary` writes an internal outbox request with the final sequence in the scoring transaction. The broadcast dispatcher and the AI worker claim different event types.
+- `processSummary` reads the completed innings at that sequence. Sarvam chooses three distinct verified candidate IDs. PostgreSQL persists the selected facts and a notification together. Invalid selections retry before the labeled fallback.
+- The public summaries route returns the active and preceding cycle's highlights. The scorecard refreshes on summary events and reconnect and shows the source ball sequences.

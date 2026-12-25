@@ -89,3 +89,17 @@ export function Scorecard({ data: { card, match } }) {
     </section>;
   });
 }
+export function Highlights({ data }) {
+  if (data.summariesLoading) return <p role="status">Loading innings highlights…</p>;
+  if (data.summariesError) return <p role="status">Innings highlights are currently unavailable.</p>;
+  if (!data.summaries.length) return null;
+  return <section className="results" aria-label="Innings highlights">
+    <h2>Innings highlights</h2>
+    {data.summaries.map(summary => <details className="answer" key={summary.cycleId + ':' + summary.innings}>
+      <summary>Match {summary.cycleNo} · Innings {summary.innings} · {summary.source === 'ai' ? 'AI selected' : 'Fallback facts'}</summary>
+      <ol>{summary.highlights.map(item => <li key={item.id}>
+        <p>{item.text}</p><small>Evidence: balls {item.sourceSeqs.join(', ')}</small>
+      </li>)}</ol>
+    </details>)}
+  </section>;
+}

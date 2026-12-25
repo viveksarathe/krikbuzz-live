@@ -24,6 +24,7 @@ async function watch(page, role = 'fan', failHistory = false, extra = []) {
   const token = 'fixture-session';
   const posts = [];
   const predictions = [];
+  const summaries = [];
   const messages = [];
   const balls = [
     { ...delivery(1, 4), batterId: 'ari', nonStrikerId: 'dev', batRuns: 4, totalRuns: 4, boundary: 4,
@@ -96,6 +97,7 @@ async function watch(page, role = 'fan', failHistory = false, extra = []) {
       '/api/matches/demo/predictions/me': { cycleId, predictions },
       '/api/matches/demo/chat': { messages, nextBefore: null },
       '/api/matches/demo/commentary': { commentary: [] },
+      '/api/matches/demo/summaries': { summaries },
     };
     return route.fulfill({ json: fixtures[pathname] ?? {}, status: fixtures[pathname] ? 200 : 404 });
   });
@@ -121,8 +123,24 @@ async function watch(page, role = 'fan', failHistory = false, extra = []) {
     balls.push(ball);
     sockets.at(-1).send(JSON.stringify(ball));
   }
-  return { sockets, cursors, balls, posts, predictions, play };
+  return { sockets, cursors, balls, posts, predictions, summaries, play };
 }
+
+test('the scorecard shows late innings highlights and their evidence', async ({ page }) => {
+  const { sockets, summaries } = await watch(page);
+  await page.getByRole('button', { name: 'Scorecard', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Innings highlights' })).toHaveCount(0);
+  summaries.push({ cycleId, cycleNo: 1, innings: 1, finalSeq: 3, source: 'ai', highlights: [
+    { id: 'total', text: '6 runs scored.', sourceSeqs: [3] },
+    { id: 'wickets', text: '0 wickets lost.', sourceSeqs: [3] },
+    { id: 'overs', text: '0.2 overs completed.', sourceSeqs: [3] },
+  ] });
+  sockets.at(-1).send(JSON.stringify({ type: 'innings_summary', cycleId, innings: 1, finalSeq: 3 }));
+  await page.getByText('Match 1 · Innings 1 · AI selected').click();
+  const panel = page.getByRole('region', { name: 'Innings highlights' });
+  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  await expect(panel.getByText('Evidence: balls 3').first()).toBeVisible();
+});
 
 test('guests can watch the live match and navigate without signing in', async ({ page }) => {
   const { cursors } = await watch(page);
