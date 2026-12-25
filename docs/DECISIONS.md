@@ -92,7 +92,7 @@ Keep the session in memory. Use one socket per watched match and TanStack Query 
 
 ## Autonomous workflow update
 
-Default to GPT-6.2 Sol with medium reasoning and at most two concurrent subagents. Escalate complex tasks to Astra/high. Use focused handoffs and automated QA. Preserve independent review and exact-head CI.
+The earlier workflow used up to two concurrent subagents. The current workflow uses the root as Primary Developer with one Independent Reviewer. Default to GPT-6.2 Sol with medium reasoning, and escalate genuinely complex work to Astra/high. The root runs automated QA. Preserve independent review and exact-head CI.
 
 ## Prediction feedback
 
