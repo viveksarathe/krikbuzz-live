@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:8080');
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname)) {
+if (!['http:', 'https:'].includes(origin.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname)) {
   throw new Error('Use an isolated loopback release stack for this smoke test');
 }
 
 async function request(path, { body, status = 200 } = {}) {
   const response = await fetch(new URL(path, origin), {
+    redirect: 'error',
     signal: AbortSignal.timeout(5000),
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
@@ -18,7 +19,7 @@ async function request(path, { body, status = 200 } = {}) {
 
 assert.deepEqual(await request('/api/health'), { status: 'ok' });
 assert.deepEqual(await request('/api/ready'), { status: 'ready' });
-const home = await fetch(origin, { signal: AbortSignal.timeout(5000) });
+const home = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(5000) });
 assert.equal(home.status, 200);
 assert.match(await home.text(), /Krikbuzz Live/);
 

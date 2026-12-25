@@ -18,6 +18,6 @@ The init service migrates and seeds before the API and workers start. It should 
 
 ## Restart and rollback rehearsal
 
-Read `/api/matches/demo` and record `lastSeq`. Restart `simulator` with the same Compose project and rerun the smoke test. Verify that the sequence advanced and every ball after the old cursor is present. Stop the rehearsal stack with `docker compose stop` using the same options. The data lives in its named volumes.
+Read `/api/matches/demo` and record `lastSeq`. Restart `simulator` with the same Compose project and rerun the smoke test. Separately request `GET /api/matches/demo/balls?since=<old-lastSeq>` and verify that the returned sequences start at the old cursor plus one and increase by one for each ball. Stop the rehearsal stack with `docker compose stop` using the same options. The data lives in its named volumes.
 
 For a release rollback, retain the previous images and protected database backup. Reuse the existing volumes only after checking migration compatibility. Rehearse any restore into separate volumes first. The public EC2 origin, TLS termination, authorized secrets and live grading are separate release steps.

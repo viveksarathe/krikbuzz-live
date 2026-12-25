@@ -239,4 +239,6 @@ Node 24.24.0 passed lint, 140 unit and contract cases, and build. Compose 5.8.1 
 
 `node tests/load/release-smoke.js http://127.0.0.1:5286` passed before and after restarting the simulator. The first WS check replayed from cursor 13 through 14 and saw live seq 15. After restart the API returned the two contiguous balls after checkpoint 15 through 17. The production build, signup and login passed through Nginx both times. TLS, deployed checks and live AI were outside this rehearsal.
 
+Headless Chromium at a 390 × 844 viewport showed Live status and rendered the scorecard from the production build.
+
 `npm audit --omit=dev` reported three moderate entries for BullMQ and its cron-parser and semver dependencies. npm's suggested BullMQ update crosses a major version. The current queue uses a fixed numeric interval and passes no fan-provided cron expressions or version ranges to those parsers. Track the update and compatibility checks before live operation.
