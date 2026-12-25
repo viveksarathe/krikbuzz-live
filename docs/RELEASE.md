@@ -1,0 +1,23 @@
+# Local release rehearsal
+
+Use Docker Compose v2, Node 24 for the smoke script, and a clean checkout. This stack serves the production build through Nginx on loopback. PostgreSQL and Redis use named volumes and have no published host ports.
+
+## Start and verify
+
+Create a private environment file outside the checkout and restrict it to its owner. Set `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `JWT_SECRET`, and `APP_ORIGIN`. Use a PostgreSQL URL with host `postgres`, port `5432`, URL-encoded credentials and the same database name. JWT secrets use the same base64url format as the development API. Set the browser origin to `http://127.0.0.1:8080` for the default local port, or set `KRIKBUZZ_HTTP_PORT` and the origin together. Use separate values and a separate Compose project for this rehearsal.
+
+```sh
+docker compose --env-file /path/to/private.env -p krikbuzz-rehearsal -f compose.release.yaml build api web
+docker compose --env-file /path/to/private.env -p krikbuzz-rehearsal -f compose.release.yaml up -d --wait
+docker compose --env-file /path/to/private.env -p krikbuzz-rehearsal -f compose.release.yaml ps --all
+npm ci
+node tests/load/release-smoke.js http://127.0.0.1:8080
+```
+
+The init service migrates and seeds before the API and workers start. It should exit successfully. The smoke test creates one synthetic fan and verifies health, static HTML, signup, login, replay and a live delivery through Nginx. Run it only against the isolated rehearsal database. The `ai` profile is off by default. Enable it only with approved provider settings and `AI_MODE=sarvam`.
+
+## Restart and rollback rehearsal
+
+Read `/api/matches/demo` and record `lastSeq`. Restart `simulator` with the same Compose project and rerun the smoke test. Separately request `GET /api/matches/demo/balls?since=<old-lastSeq>` and verify that the returned sequences start at the old cursor plus one and increase by one for each ball. Stop the rehearsal stack with `docker compose stop` using the same options. The data lives in its named volumes.
+
+For a release rollback, retain the previous images and protected database backup. Reuse the existing volumes only after checking migration compatibility. Rehearse any restore into separate volumes first. The public EC2 origin, TLS termination, authorized secrets and live grading are separate release steps.

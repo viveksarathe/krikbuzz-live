@@ -27,8 +27,8 @@ const app = createApp({
     return pong === 'PONG';
   }
 });
-const server = app.listen(config.PORT, '127.0.0.1', () => {
-  console.log('Krikbuzz API listening on http://127.0.0.1:' + config.PORT);
+const server = app.listen(config.PORT, config.API_HOST, () => {
+  console.log('Krikbuzz API listening on http://' + config.API_HOST + ':' + config.PORT);
 });
 
 const subscriber = redis?.duplicate({ lazyConnect: false, enableOfflineQueue: true });

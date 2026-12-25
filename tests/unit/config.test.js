@@ -4,6 +4,11 @@ import { randomBytes } from 'node:crypto';
 
 describe('configuration', () => {
   it('has local defaults', () => expect(readConfig({}).PORT).toBe(3000));
+  it('binds to loopback by default and permits a container bind', () => {
+    expect(readConfig({}).API_HOST).toBe('127.0.0.1');
+    expect(readConfig({ API_HOST: '0.0.0.0' }).API_HOST).toBe('0.0.0.0');
+    expect(() => readConfig({ API_HOST: 'example.test' })).toThrow('API_HOST');
+  });
   it('accepts a valid port string', () => expect(readConfig({ PORT: '4000' }).PORT).toBe(4000));
   it('rejects invalid ports', () => expect(() => readConfig({ PORT: 'broken' })).toThrow('PORT'));
   it('rejects invalid pool size', () => expect(() => readConfig({ DB_POOL_MAX: '0' })).toThrow('DB_POOL_MAX'));

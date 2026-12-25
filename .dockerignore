@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!apps/
+!apps/**
+!packages/
+!packages/**
+!database/
+!database/**
+!infra/
+!infra/nginx/
+!infra/nginx/default.conf
+**/.env*
+**/node_modules/
+**/dist/

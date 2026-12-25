@@ -2,6 +2,8 @@
 
 ## Resume checkpoint
 
+**Local release rehearsal.** Worktree `/private/tmp/kl-local-release`, branch `feat/local-release`, base `89ba27da1f9af0921a76798cc157af31b30241fe`. Docker images and loopback HTTP, WS and restart passed. Review the exact head and required CI on the private PR before merge. Continue to G1 two-instance verification next. Resolve the provider dependency disposition and obtain owner approval before live operation.
+
 **Lean review workflow.** Root owns development and automated testing. One reviewer inspects a coherent exact head. Worktree `/private/tmp/kl-lean`, branch `chore/lean-review`, base `436cc3a`. See [PR #18](https://github.com/viveksarathe/krikbuzz-live/pull/18) for the exact head, review and CI. Continue to the local release rehearsal after both checks pass and the PR merges.
 
 **Organizer cadence.** Worktree `/private/tmp/kl-demo-cadence`, branch `fix/demo-cadence`, base `3ef55e90d9cf319bc59dabf10d14d2535a605ecc`. The live scheduler leaves 250 ms of headroom under the organizer's three-second interval. The local 50-client and replay measurements are in [TEST_REPORT.md](TEST_REPORT.md#organizer-cadence-validation). Resume the exact-head review and CI gate with `gh pr list --state all --head fix/demo-cadence`. Next work is the local release rehearsal below. The live grader run, deployment and submission remain pending.
