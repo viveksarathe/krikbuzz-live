@@ -220,3 +220,9 @@ Review of PR #14 exposed two more failures on mobile. The Confirm control lost f
 ## Live Sarvam smoke
 
 On `d8f8ec1` with Node 24.24.0, a one-off smoke test ran production adapters against Sarvam with a five-request cap. It used real Express routes and an isolated PostgreSQL schema with a four and a wide. The first setup attempt failed validation for missing player IDs and sent zero requests. After supplying the seeded lineup, all five provider calls returned HTTP 200. Express returned 201 for normal chat and 422 for abuse. Ask returned 5 runs with evidence from both deliveries and refused an unrelated weather question. The commentary service persisted two lines, one for each delivery. This run did not exercise the continuous worker or a deployed instance.
+
+## Live Sarvam browser rehearsal
+
+On `d8f8ec1` with Node 24.24.0 and Playwright Chromium, the browser used loopback Vite, Express, WebSockets, an isolated PostgreSQL schema and temporary Redis. Initial startup hit an occupied Vite port and used zero requests. On a free port the browser saw 5/0, allowed cricket chat, rejected targeted abuse and showed only the allowed message. “What is the score in innings 1?” returned an unsupported answer despite HTTP 200 from Sarvam. The retry used a fresh fixture and asked “What is the current match score in runs and wickets?” The page showed 5 runs with evidence from balls 1 and 2. One commentary batch replaced both pending labels with grounded lines.
+
+All five provider requests returned HTTP 200. The separate unrelated-question browser check was skipped to stay within the cap. It passed at the API level in the earlier smoke. Services and temporary test data were cleaned up. No continuous worker or deployed check ran.

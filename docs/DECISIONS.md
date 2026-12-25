@@ -101,3 +101,5 @@ Use the three-second target between overs, innings and cycles for the default tw
 ## Live Sarvam smoke
 
 Use a finite request cap and an isolated demo fixture for provider checks. Continuous commentary and public AI usage require a separately approved quota and spending limit.
+
+Rehearse Ask with “What is the current match score in runs and wickets?” A shorter score question returned an unsupported answer in one browser run. Keep planner validation in place and record refusals during rehearsal.

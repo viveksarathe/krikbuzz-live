@@ -19,6 +19,8 @@ Follow the [setup](../README.md) with an isolated demo database and Redis. Run t
 
 ## Reproduce the evidence
 
+During an authorized live AI rehearsal, ask “What is the current match score in runs and wickets?” Expand the evidence under the answer. The capped local run returned 5 runs from a four and a wide. See the [browser evidence](TEST_REPORT.md#live-sarvam-browser-rehearsal).
+
 Run `npm test`, `npm run test:integration`, `npm run test:e2e` and `npm run test:load` with the test configuration described in the README. Use an isolated test database and test Redis. The browser tests have both network fixtures and a real local API path. The load test uses one local replica and a shared clock. The stored measurement includes time between creating the event timestamp and committing the transaction.
 
 ## Questions to practice
