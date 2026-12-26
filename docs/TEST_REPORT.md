@@ -280,3 +280,12 @@ Passed on the viewer-only worktree with real local PostgreSQL and Redis, a loopb
 ## Shared ₹500 Sarvam budget
 
 `npm test` passed 142 unit and contract tests, and `npm run test:integration` passed all 90 cases with isolated PostgreSQL and Redis. The budget tests verified concurrent denial before provider invocation, refund of unused reservation, persistence for a new caller, retention after a timeout, zero-budget denial and unsupported-model rejection. Lint, the Vite production build with `--configLoader runner`, offline bundle generation and `git diff --check` passed. No real provider or AWS verification ran for this change.
+
+
+### Commentary prose revision
+
+The local revision passed 142 unit and contract tests, lint and build. The first sandboxed contract run could not bind loopback; rerunning with loopback access passed. Database integration and browser E2E remain unrun.
+
+Database integration: 90/90 with two workers. Browser: 36/36, including pending commentary, rejected text, and the rendered fallback on mobile and desktop. The browser test persists the fallback directly; worker scheduling is covered separately by integration tests. Earlier integration attempts exposed strict scoring schema rejecting metadata (fixed), a stale fixture expectation (fixed), and database setup and prediction timeouts under concurrent load.
+
+Pre-release worker check: 11/11 commentary integration tests passed. With a viewer connected, unsupported provider prose resulted in fallback rows and durable commentary outbox events.

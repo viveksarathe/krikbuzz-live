@@ -78,3 +78,10 @@ Viewer-only commentary is ready for local owner review from `feat/viewer-only-co
 Capped live Sarvam smoke passed locally for idle, watched and disconnected phases. AWS and sustained watcher usage remain unverified.
 
 The local viewer-only release now defaults to a shared ₹500 Sarvam application budget. Migration and budget integration tests passed, and the change was independently reviewed. The GitHub and AWS release gates remain pending.
+
+
+### Commentary prose revision
+
+Local commentary revision stores simulated delivery details and asks Sarvam for a sentence from those facts. Deployment pending.
+
+Release checklist: deploy the exact CI-verified commit using the existing Compose project and release environment. Confirm viewer-only commentary and the ₹500 ledger limit for both API and worker. This revision adds no database migration. Retain the d2820ea release directory and its images for rollback. After promotion, check HTTPS health and readiness, confirm a fresh signed-out session receives a score before commentary, and compare the ledger after disconnecting all test viewers.

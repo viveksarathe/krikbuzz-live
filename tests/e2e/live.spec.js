@@ -9,6 +9,7 @@ import { createTestSchema } from '../integration/helpers/postgres.js';
 import { createApp } from '../../apps/api/src/app.js';
 import { attachRealtime } from '../../apps/api/src/realtime/hub.js';
 import { dispatchBatch } from '../../apps/api/src/realtime/outbox.js';
+import { processBatch, saveScoreUpdates } from '../../apps/api/src/modules/commentary/service.js';
 import { advanceDelivery } from '../../apps/api/src/modules/match/service.js';
 
 const redisOptions = process.env.TEST_REDIS_SOCKET ? { path: process.env.TEST_REDIS_SOCKET } : process.env.TEST_REDIS_URL;
@@ -163,6 +164,14 @@ test('a guest sees a real committed delivery and its player stats through Vite',
     await dispatchBatch(pool, envelope => publisher.publish('krikbuzz:events', JSON.stringify(envelope)));
     await expect(page.getByText(ball.score.runs + '/0', { exact: true })).toBeVisible();
     await expect(page.getByText('Om Stone to Ari Vale')).toBeVisible();
+    await expect(page.getByText('Commentary pending')).toBeVisible();
+    const facts = [{ ...ball, batter: 'Ari Vale', bowler: 'Om Stone' }];
+    await expect(processBatch(pool, async () => [{ seq: ball.seq, text: 'Invented action.' }], { facts }))
+      .rejects.toThrow('unsupported delivery details');
+    await saveScoreUpdates(pool, facts);
+    await dispatchBatch(pool, envelope => publisher.publish('krikbuzz:events', JSON.stringify(envelope)));
+    await expect(page.getByText('Score update', { exact: true })).toBeVisible();
+    await expect(page.getByText(ball.score.runs + '/0', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Scorecard' }).click();
     await expect(page.getByRole('row', { name: /Ari Vale/ })).toContainText('4');
   } finally {

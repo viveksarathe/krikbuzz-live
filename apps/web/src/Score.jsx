@@ -60,6 +60,7 @@ export function Feed({ data: { balls, commentary, card, loadOlder, hasOlder } })
           <span>{ball.score.overs} · #{ball.seq}</span></div>
         <p>{commentary[ball.seq]?.text ?? (ball.isWicket ? 'Wicket' : ball.totalRuns + (ball.totalRuns === 1 ? ' run' : ' runs'))}</p>
         {!commentary[ball.seq] && <small>Commentary pending</small>}
+        {commentary[ball.seq]?.source === 'ai' && <small>AI commentary</small>}
         {commentary[ball.seq]?.source === 'fallback' && <small>Score update</small>}
       </div>
     </li>)}</ol>

@@ -64,9 +64,13 @@ export function createPlanner(config, request = fetch) {
 
 export function createGenerator(config, request = fetch) {
   const system = [
-    'Choose a commentary style for each recorded cricket ball. Return only JSON with a lines array.',
-    'Each entry has exactly seq and templateId. Use the supplied sequence once each.',
-    'Choose brief for the outcome, score for the outcome plus score, or players for the matchup.',
+    'Write one short cricket commentary sentence per delivery. Return only JSON with a lines array.',
+    'Each entry has exactly seq and text. Use each supplied sequence once.',
+    'Use the names and delivery details exactly as supplied. Omit missing details.',
+    'End each sentence with the exact outcome followed by a period. Use a comma or dash before the outcome.',
+    'When available, mention line and length together, then use "plays a" before the shot. Avoid repeating player names.',
+    'Example style: Ridge bowls full outside off, and Wells plays a cover drive through cover — boundary for 4 runs.',
+    'Use simple connecting words such as bowls, goes, plays, and, to, with, and the. Do not add any new facts.',
   ].join(' ');
   return async facts => {
     const output = await complete(config, request, system, JSON.stringify(facts), 160);

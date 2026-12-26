@@ -35,7 +35,7 @@ function selectBowler(squad, overNo) {
   return rotation[(overNo - 1) % rotation.length].id;
 }
 
-function makeEvent(match, seq, delivery, result, winnerTeamId) {
+function makeEvent(match, seq, delivery, result, winnerTeamId, description) {
   const { ball, overCompleted, inningsCompleted, nextState: { innings } } = result;
   const { runs, wickets, extras, legalBalls, target, freeHitPending } = innings;
   return {
@@ -48,6 +48,7 @@ function makeEvent(match, seq, delivery, result, winnerTeamId) {
       overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`,
       runRate: legalBalls ? 6 * runs / legalBalls : 0,
     },
+    ...(description && Object.keys(description).length ? { description } : {}),
     committedAt: new Date().toISOString(), commentary: null,
   };
 }
@@ -85,11 +86,11 @@ export async function commitDelivery(client, match, seq, chooseDelivery) {
   if (selectBowler(bowlers, state.over.number) !== state.innings.bowlerId) {
     throw new Error('Active bowler does not match the rotation');
   }
-  const delivery = chooseDelivery(structuredClone(state), { cycleId, seq });
+  const { description, ...delivery } = chooseDelivery(structuredClone(state), { cycleId, seq });
   const result = scoreDelivery(state, delivery);
   const { innings, over } = result.nextState;
   const winnerTeamId = determineWinner(innings, persisted.innings);
-  const event = makeEvent(match, seq, delivery, result, winnerTeamId);
+  const event = makeEvent(match, seq, delivery, result, winnerTeamId, description);
 
   if (result.overCompleted && !result.inningsCompleted) {
     innings.bowlerId = selectBowler(bowlers, over.number + 1);

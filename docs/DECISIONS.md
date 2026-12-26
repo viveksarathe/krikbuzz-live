@@ -133,3 +133,8 @@ The capped real request showed that the current two-ball prompt uses substantial
 ## ₹500 Sarvam application budget
 
 Atomically reserve the estimated upper bound in one durable PostgreSQL row before calling Sarvam from any API replica or worker. Reconcile against reported tokens under the configured model ceilings only when usage is valid. Retain the reservation when billing is uncertain and give no cache discount. Do not reset across deployments or include earlier smoke calls. The provider's account balance is a separate control.
+
+
+### Commentary prose revision
+
+Keep the recorded outcome as the closing phrase and restrict accepted words to the delivery facts and simple connectors. This check does not prove every word is used in its intended context.

@@ -27,7 +27,7 @@ beforeEach(async () => {
   }
   const { cycleId } = await initializeMatch(database.pool, 'demo');
   scope = { matchId: 'demo', cycleId };
-  generate = vi.fn(async facts => facts.map(({ seq }) => ({ seq, templateId: 'brief' })));
+  generate = vi.fn(async facts => facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' })));
 });
 
 afterEach(async () => { await database?.close(); });
@@ -82,17 +82,17 @@ it('flushes an odd innings tail immediately without combining it with the chase'
   for (let i = 0; i < 5; i++) expect(await batch()).toBe(2);
   await play();
   expect(await batch()).toBe(1);
-  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 11, innings: 1, inningsCompleted: true }]);
+  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 11 }]);
   await play();
   expect(await batch()).toBe(2);
-  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 12, innings: 2 }, { seq: 13, innings: 2 }]);
+  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 12 }, { seq: 13 }]);
 });
 
 it('rejects incomplete, repeated or invented provider outputs before writing and can retry safely', async () => {
   await play();
   await play();
-  const first = { seq: 1, templateId: 'brief' };
-  const second = { seq: 2, templateId: 'brief' };
+  const first = { seq: 1, text: '0 runs.' };
+  const second = { seq: 2, text: '0 runs.' };
   for (const answer of [[first], [first, first], [first, { ...second, seq: 9 }],
     [first, { ...second, templateId: 'invalid' }], [first, { ...second, text: 'invented' }]]) {
     generate.mockResolvedValueOnce(answer);
@@ -113,7 +113,7 @@ it('allows scoring during a delayed provider call and deduplicates competing wor
   generate.mockImplementationOnce(async facts => {
     entered.resolve();
     await release.promise;
-    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+    return facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' }));
   });
   const delayed = batch();
   try {
@@ -189,7 +189,7 @@ it.skipIf(!redis)('bounds retries across scheduler jobs and moves on to later ba
   for (let i = 0; i < 4; i++) await play();
   generate.mockImplementation(async facts => {
     if (facts[0].seq === 1) throw new Error('Permanently malformed batch');
-    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+    return facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' }));
   });
   const worker = await startCommentary(database.pool, generate, {
     redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
@@ -255,17 +255,32 @@ it.skipIf(!redis)('uses watched deliveries only across two hubs and keeps determ
     expect((await rows()).slice(-2)).toEqual([{ seq: '3', source: 'ai' }, { seq: '4', source: 'ai' }]);
     expect(generate).toHaveBeenCalledTimes(1);
 
-    second.close();
-    await expect.poll(() => viewingSince(presence, 'demo')).toBe(Infinity);
+    generate.mockImplementationOnce(async facts => facts.map(({ seq, outcome }) => ({
+      seq, text: 'Invented shot — ' + outcome + '.',
+    })));
     await play();
     await play();
     await expect.poll(rows, { timeout: 5000 }).toHaveLength(6);
     expect((await rows()).slice(-2)).toEqual([{ seq: '5', source: 'fallback' }, { seq: '6', source: 'fallback' }]);
-    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledTimes(2);
+    const updates = await database.pool.query(
+      "SELECT payload FROM outbox_events WHERE event_type = 'commentary' AND payload->>'ballSeq' IN ('5', '6') ORDER BY payload->>'ballSeq'");
+    expect(updates.rows.map(row => row.payload)).toMatchObject([
+      { ballSeq: 5, source: 'fallback', text: '0 runs. Score 0/0.' },
+      { ballSeq: 6, source: 'fallback', text: '0 runs. Score 0/0.' },
+    ]);
+
+    second.close();
+    await expect.poll(() => viewingSince(presence, 'demo')).toBe(Infinity);
+    await play();
+    await play();
+    await expect.poll(rows, { timeout: 5000 }).toHaveLength(8);
+    expect((await rows()).slice(-2)).toEqual([{ seq: '7', source: 'fallback' }, { seq: '8', source: 'fallback' }]);
+    expect(generate).toHaveBeenCalledTimes(2);
     const app = createApp({ pool: database.pool });
-    const { body } = await request(app).get('/api/matches/demo/commentary?since=4').expect(200);
+    const { body } = await request(app).get('/api/matches/demo/commentary?since=6').expect(200);
     expect(body.commentary).toMatchObject([
-      { ballSeq: 5, source: 'fallback', model: null }, { ballSeq: 6, source: 'fallback', model: null },
+      { ballSeq: 7, source: 'fallback', model: null }, { ballSeq: 8, source: 'fallback', model: null },
     ]);
   } finally {
     for (const socket of sockets) socket.terminate();

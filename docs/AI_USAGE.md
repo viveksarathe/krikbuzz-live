@@ -77,3 +77,8 @@ Viewer-only commentary was implemented with Codex and independently reviewed. Po
 The owner authorized a capped live Sarvam commentary smoke. One synthetic two-ball request used 770 input tokens and 23 output tokens, with zero cached. No fan data was sent. No provider request was made for the empty or disconnected phases.
 
 The shared Sarvam budget covers commentary, moderation, Ask and generated highlights. No live calls were made to validate the budget change. Concurrent reservations and failure handling used an injected provider.
+
+
+### Commentary prose revision
+
+Sarvam generates commentary from compact delivery facts in the local revision. One 160-output-token probe before the prompt example returned HTTP 200, but the shot phrasing needed improvement.
