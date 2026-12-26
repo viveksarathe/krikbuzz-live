@@ -5,7 +5,7 @@ const baseURL = 'http://127.0.0.1:5187';
 export default defineConfig({
   workers: 2,
   testDir: './tests/e2e',
-  use: { baseURL, browserName: 'chromium' },
+  use: { baseURL, browserName: 'chromium', trace: 'retain-on-failure' },
   webServer: {
     command: 'npm run dev --workspace=@krikbuzz/web -- --port 5187 --strictPort',
     url: baseURL,

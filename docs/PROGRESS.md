@@ -72,3 +72,9 @@ The production app can reopen one saved public scorecard offline. It shows the s
 Wicket alerts are implemented and verified with a controlled sender. Live delivery with the tab closed still needs an approved secure origin and VAPID configuration.
 
 Voice Ask adds optional browser transcription to the same editable Ask field. The transcript is sent only when a fan submits the question. The real microphone walkthrough remains pending.
+
+Viewer-only commentary is ready for local owner review from `feat/viewer-only-commentary`, based on `7c385ee`. The release switch is `COMMENTARY_MODE=viewer-only`. No AWS, provider, or public tests ran.
+
+Capped live Sarvam smoke passed locally for idle, watched and disconnected phases. AWS and sustained watcher usage remain unverified.
+
+The local viewer-only release now defaults to a shared ₹500 Sarvam application budget. Migration and budget integration tests passed, and the change was independently reviewed. The GitHub and AWS release gates remain pending.

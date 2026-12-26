@@ -268,3 +268,15 @@ On Node 24.24.0, lint, build, 142 unit and contract cases and 17 focused schema,
 ## Voice Ask
 
 Node 24.24.0 passed lint, build and 142 unit and contract tests. All 36 Chromium cases passed with isolated PostgreSQL and Redis. The new cases used a controlled browser recognizer on both viewports to test an editable transcript, explicit submission, cancellation, no speech, permission refusal, tab changes and typed fallback when recognition is absent. Vite logged socket resets during teardown. No live microphone, speech-service or Sarvam calls ran.
+
+## Viewer-only commentary
+
+`npm test` passed all 142 unit and contract tests. Focused commentary, summaries and realtime integration passed all 16 tests using isolated PostgreSQL and Redis, including two hubs tracking the same room, no calls on old and idle balls, recovery of exhausted legacy retry rows, AI calls on watched balls and score updates during a provider cooldown. Lint and the production build passed. The initial default Vite command could not create a temporary config module through an external dependency symlink. Running Vite with `--configLoader runner` and then `node build-offline.js` passed in the isolated checkout. Live Sarvam, AWS, and public grading were not run.
+
+### Capped live Sarvam commentary smoke
+
+Passed on the viewer-only worktree with real local PostgreSQL and Redis, a loopback HTTP/WebSocket server and synthetic deliveries. A wrapper capped Sarvam at one outbound request with at most 160 output tokens. Empty-room seq 1–2 caused zero requests and persisted two fallback lines. With a WebSocket viewer, seq 3–4 caused one `sarvam-105b-conversations` request and persisted two AI lines. The request returned HTTP 200 in 392 ms to response headers and reported 770 input tokens, 23 output tokens and zero cached tokens. After the viewer disconnected, seq 5–6 caused zero requests and persisted two fallback lines. The result was verified through the commentary HTTP route. AWS, actual account debits, sustained usage, Ask and moderation were outside this smoke test.
+
+## Shared ₹500 Sarvam budget
+
+`npm test` passed 142 unit and contract tests, and `npm run test:integration` passed all 90 cases with isolated PostgreSQL and Redis. The budget tests verified concurrent denial before provider invocation, refund of unused reservation, persistence for a new caller, retention after a timeout, zero-budget denial and unsupported-model rejection. Lint, the Vite production build with `--configLoader runner`, offline bundle generation and `git diff --check` passed. No real provider or AWS verification ran for this change.

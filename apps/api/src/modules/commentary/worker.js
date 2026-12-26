@@ -1,16 +1,17 @@
 import { Queue, Worker } from 'bullmq';
 import Redis from 'ioredis';
-import { pending, processBatch } from './service.js';
+import { viewingSince } from '../../realtime/viewers.js';
+import { pending, processBatch, saveScoreUpdates } from './service.js';
 
 // A committed ball with no commentary is the durable request. Redis can be rebuilt
 // from this query after a process restart or an empty queue.
-async function nextBatch(pool) {
+async function nextBatch(pool, viewerOnly) {
   const { rows: [pending] } = await pool.query(`
     SELECT b.match_id AS "matchId", b.cycle_id AS "cycleId"
     FROM balls b LEFT JOIN ball_commentary c ON c.match_id = b.match_id AND c.seq = b.seq
     LEFT JOIN commentary_attempts a ON a.match_id = b.match_id AND a.seq = b.seq
-    WHERE c.seq IS NULL AND (a.seq IS NULL OR (a.attempts < 3 AND a.retry_at <= now()))
-    ORDER BY b.match_id, b.seq LIMIT 1`);
+    WHERE c.seq IS NULL AND ($1::boolean OR a.seq IS NULL OR (a.attempts < 3 AND a.retry_at <= now()))
+    ORDER BY b.match_id, b.seq LIMIT 1`, [viewerOnly]);
   return pending;
 }
 
@@ -24,7 +25,7 @@ async function recordFailure(pool, scope, facts) {
       retry_at = now() + interval '2 seconds'`, [scope.matchId, facts.map(ball => ball.seq)]);
 }
 
-export async function startCommentary(pool, generate, { redis, model, queueName = 'krikbuzz-commentary' }) {
+export async function startCommentary(pool, generate, { redis, model, viewerOnly = false, queueName = 'krikbuzz-commentary' }) {
   const connection = new Redis(redis, { maxRetriesPerRequest: null });
   const queue = new Queue(queueName, { connection });
   const cooldownKey = queueName + ':provider-cooldown';
@@ -62,15 +63,25 @@ export async function startCommentary(pool, generate, { redis, model, queueName 
       },
     });
     worker = new Worker(queueName, async () => {
-      if (await providerPaused()) return 0;
-      const scope = await nextBatch(pool);
+      if (!viewerOnly && await providerPaused()) return 0;
+      const scope = await nextBatch(pool, viewerOnly);
       if (!scope) return 0;
-      const facts = await pending(pool, scope);
+      let facts = await pending(pool, { ...scope, viewerOnly });
       if (!facts.length) return 0;
+      if (viewerOnly) {
+        const since = await providerPaused() ? Infinity : await viewingSince(connection, scope.matchId);
+        const eligible = facts.filter(ball => ball.recent && ball.committed.getTime() >= since);
+        const fallback = facts.filter(ball => !eligible.includes(ball));
+        if (fallback.length) await saveScoreUpdates(pool, fallback);
+        facts = eligible;
+        if (!facts.length) return 0;
+      }
       try {
         return await processBatch(pool, generate, { ...scope, facts, model });
       } catch (error) {
-        if (!await pauseOnProviderError(error)) await recordFailure(pool, scope, facts);
+        const paused = await pauseOnProviderError(error);
+        if (viewerOnly) return saveScoreUpdates(pool, facts);
+        if (!paused) await recordFailure(pool, scope, facts);
         throw new Error('Commentary batch failed');
       }
     }, { connection });

@@ -35,12 +35,12 @@ describe('migration runner', () => {
     await applyMigration();
     const { rows } = await database.pool.query('SELECT filename FROM schema_migrations ORDER BY filename');
     expect(rows).toEqual([{ filename: '0001_initial_schema.sql' }, { filename: '0002_commentary_attempts.sql' },
-      { filename: '0003_push_subscriptions.sql' }]);
+      { filename: '0003_push_subscriptions.sql' }, { filename: '0004_sarvam_budget.sql' }]);
     const tables = await database.pool.query('SELECT tablename FROM pg_tables WHERE schemaname = current_schema()');
     expect(tables.rows.map(row => row.tablename).sort()).toEqual([
       'ball_commentary', 'balls', 'chat_messages', 'commentary_attempts', 'innings', 'innings_summaries', 'match_cycles',
       'matches', 'outbox_events', 'overs', 'player_stats', 'players', 'predictions', 'push_subscriptions',
-      'schema_migrations', 'teams', 'users',
+      'sarvam_budget', 'schema_migrations', 'teams', 'users',
     ]);
   }, 12000);
 
