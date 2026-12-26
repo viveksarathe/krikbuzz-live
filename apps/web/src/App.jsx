@@ -57,9 +57,14 @@ function MatchCentre({ id, session, signIn }) {
         {['Predict', 'Chat', 'Ask'].includes(view) &&
           <FanPanel key={view + (session?.user.id ?? '')} {...{ view, session, signIn, data }} />}
       </section>
-      <aside className="panel">
-        <Rankings rows={leaderboard} />
-        {id === 'demo' && session?.user.role === 'fan' && <WicketAlerts key={session.user.id} session={session} />}
+      <aside className="match-sidebar" aria-label="Match sidebar">
+        <section className="panel" aria-label="Leaderboard">
+          <Rankings rows={leaderboard} />
+          {id === 'demo' && session?.user.role === 'fan' && <WicketAlerts key={session.user.id} session={session} />}
+        </section>
+        {view === 'Feed' && <section className="panel" aria-label="Ask AI">
+          <FanPanel key={session?.user.id ?? 'guest'} view="Ask" {...{ session, signIn, data }} />
+        </section>}
       </aside>
     </div>
   </>;
@@ -78,7 +83,7 @@ export default function App() {
   }
   return <div className="shell">
     <a className="skip" href="#match">Skip to match</a>
-    <header>
+    <header className="site-header">
       <h1><span className="mark" aria-hidden="true">K</span><span>Krikbuzz Live</span></h1>
       {session ? <div className="account"><span>{session.user.name}</span>
         <button onClick={() => setSession(null)}>Sign out</button></div>

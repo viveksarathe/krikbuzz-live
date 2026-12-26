@@ -20,12 +20,13 @@ export function Scoreboard({ match, connection, session, refresh }) {
   }
   return <section className="scoreboard" aria-label="Match score">
     <div className="topline">
-      <h2>{match.teams.map(t => t.name).join(' vs ')}</h2>
       <span className="status" role="status" data-live={connection === 'Live'}>{connection}</span>
+      {match.id === 'demo' && <span className="match-format">Demo match</span>}
     </div>
+    <h2 className="match-title">{match.teams.map(t => t.name).join(' vs ')}</h2>
     {score ? <>
       <div className="scoreline">
-        <div><span>{team(match.battingTeamId)} · Innings {match.innings}</span>
+        <div className="batting-card"><span>{team(match.battingTeamId)} · Innings {match.innings}</span>
           <div className="score"><strong>{score.runs}/{score.wickets}</strong> <span>{score.overs} overs</span></div>
         </div>
         <dl>
@@ -48,48 +49,101 @@ function outcome(ball) {
   return ball.totalRuns;
 }
 
+function ballKind(ball) {
+  if (ball.isWicket) return 'wicket';
+  if (ball.extraType !== 'none') return 'extra';
+  if (ball.boundary) return 'boundary';
+  return 'ordinary';
+}
+
+function overGroups(balls) {
+  const groups = [];
+  for (const ball of balls) {
+    const key = [ball.cycleId, ball.innings, ball.over].join(':');
+    if (groups.at(-1)?.key !== key) groups.push({ key, deliveries: [] });
+    groups.at(-1).deliveries.push(ball);
+  }
+  return groups;
+}
+
 export function Feed({ data: { balls, commentary, card, loadOlder, hasOlder } }) {
   const names = new Map(card?.innings.flatMap(i => i.players.map(p => [p.id, p.name])));
   return <>
-    <h2>Ball by ball</h2>
+    <h2 className="cricket-heading">Ball by ball</h2>
     {!balls.length && <p>No deliveries yet.</p>}
-    <ol className="feed">{balls.map(ball => <li key={ball.seq}>
-      <span className="ball" data-highlight={Boolean(ball.boundary || ball.isWicket)}>{outcome(ball)}</span>
-      <div>
-        <div className="delivery"><strong>{names.get(ball.bowlerId) ?? 'Bowler'} to {names.get(ball.batterId) ?? 'batter'}</strong>
-          <span>{ball.score.overs} · #{ball.seq}</span></div>
-        <p>{commentary[ball.seq]?.text ?? (ball.isWicket ? 'Wicket' : ball.totalRuns + (ball.totalRuns === 1 ? ' run' : ' runs'))}</p>
-        {!commentary[ball.seq] && <small>Commentary pending</small>}
-        {commentary[ball.seq]?.source === 'ai' && <small>AI commentary</small>}
-        {commentary[ball.seq]?.source === 'fallback' && <small>Score update</small>}
-      </div>
-    </li>)}</ol>
+    {overGroups(balls).map(({ key, deliveries }) => {
+      const latest = deliveries[0];
+      const complete = latest.overCompleted && deliveries.at(-1).deliveryInOver === 1;
+      return <section className="over-block" key={key} aria-label={'Innings ' + latest.innings + ', over ' + latest.over}>
+        <div className="over-header">
+          <div><h3>Over {latest.over}</h3><small>Innings {latest.innings}</small></div>
+          <div className="over-score"><strong>{latest.score.runs}/{latest.score.wickets}</strong>
+            {complete && <small>{deliveries.reduce((runs, ball) => runs + ball.totalRuns, 0)} runs in over</small>}
+          </div>
+        </div>
+        {complete && <div className="over-strip" aria-label="Over outcomes, oldest first">
+          {[...deliveries].reverse().map(ball => <span key={ball.seq} data-kind={ballKind(ball)}>{outcome(ball)}</span>)}
+        </div>}
+        <ol className="feed">{deliveries.map(ball => {
+          const line = commentary[ball.seq];
+          const kind = ballKind(ball);
+          return <li key={ball.seq} data-kind={kind}>
+            <div className="delivery-marker">
+              <span className="ball" data-kind={kind}>{outcome(ball)}</span>
+              <small>{ball.score.overs} · #{ball.seq}</small>
+            </div>
+            <div className="delivery-copy">
+              <div className="delivery"><strong>{names.get(ball.bowlerId) ?? 'Bowler'} to {names.get(ball.batterId) ?? 'batter'}</strong></div>
+              <p>{line?.text ?? (ball.isWicket ? 'Wicket' : ball.totalRuns + (ball.totalRuns === 1 ? ' run' : ' runs'))}</p>
+              <small className="commentary-label" data-ai={line?.source === 'ai'}>
+                {line?.source === 'ai' ? 'AI commentary' : line ? 'Score update' : 'Commentary pending'}
+              </small>
+            </div>
+          </li>;
+        })}</ol>
+      </section>;
+    })}
     {hasOlder && <button onClick={loadOlder}>Older deliveries</button>}
   </>;
 }
 
 export function Scorecard({ data: { card, match } }) {
   if (!card?.innings.length) return <p>Scorecard unavailable until play begins.</p>;
-  return card.innings.map(innings => {
-    const team = id => match.teams.find(t => t.id === id)?.name;
-    const batting = innings.players.filter(p => p.teamId === innings.battingTeamId);
-    const bowling = innings.players.filter(p => p.teamId === innings.bowlingTeamId && (p.bowlingLegalBalls || p.runsConceded));
-    return <section key={innings.number} className="innings">
-      <h2>{team(innings.battingTeamId)} · Innings {innings.number}</h2>
-      <table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
-        <tbody>{batting.map(p => <tr key={p.id}>
-          <th scope="row">{p.name}{p.isOut ? ' (out)' : p.id === match.strikerId ? ' *' : ''}</th>
-          <td>{p.batRuns}</td><td>{p.ballsFaced}</td><td>{p.fours}</td><td>{p.sixes}</td>
-          <td>{p.ballsFaced ? (100 * p.batRuns / p.ballsFaced).toFixed(1) : '–'}</td>
-        </tr>)}</tbody></table>
-      {bowling.length > 0 && <table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
-        <tbody>{bowling.map(p => <tr key={p.id}><th scope="row">{p.name}</th>
-          <td>{Math.floor(p.bowlingLegalBalls / 6)}.{p.bowlingLegalBalls % 6}</td>
-          <td>{p.runsConceded}</td><td>{p.wickets}</td>
-          <td>{p.bowlingLegalBalls ? (6 * p.runsConceded / p.bowlingLegalBalls).toFixed(2) : '–'}</td>
-        </tr>)}</tbody></table>}
-    </section>;
-  });
+  return <>
+    <h2 className="cricket-heading">Scorecard</h2>
+    {card.innings.map(innings => {
+      const team = match.teams.find(t => t.id === innings.battingTeamId);
+      const current = innings.number === match.innings;
+      const batting = innings.players.filter(p => p.teamId === innings.battingTeamId);
+      const bowling = innings.players.filter(p => p.teamId === innings.bowlingTeamId && (p.bowlingLegalBalls || p.runsConceded || p.wickets));
+      const atCrease = p => current && match.status === 'live' && [match.strikerId, match.nonStrikerId].includes(p.id);
+      const batted = p => p.isOut || p.ballsFaced > 0 || p.batRuns > 0 || atCrease(p);
+      const waiting = batting.filter(p => !batted(p));
+      return <section key={innings.number} className="innings">
+        <div className="innings-header">
+          <div><small>Innings {innings.number}</small><h3>{team?.name ?? 'Batting team'}</h3></div>
+          {current && match.score && <div className="over-score">
+            <strong>{match.score.runs}/{match.score.wickets}</strong><small>{match.score.overs} overs</small>
+          </div>}
+        </div>
+        <table className="cricket-table"><thead><tr><th scope="col">Batting</th><th scope="col">R</th><th scope="col">B</th><th scope="col">4s</th><th scope="col">6s</th><th scope="col">SR</th></tr></thead>
+          <tbody>{batting.filter(batted).map(p => <tr key={p.id} data-active={atCrease(p)}>
+            <th scope="row">{p.name}<small className="player-status">{p.isOut ? 'Out' : atCrease(p) ? 'At crease' : 'Not out'}</small></th>
+            <td className="key-stat">{p.batRuns}</td><td>{p.ballsFaced}</td><td>{p.fours}</td><td>{p.sixes}</td>
+            <td>{p.ballsFaced ? (100 * p.batRuns / p.ballsFaced).toFixed(1) : '–'}</td>
+          </tr>)}</tbody>
+          {current && match.score && <tfoot><tr><th scope="row">Extras</th><td>{match.score.extras}</td><td colSpan={4}></td></tr></tfoot>}
+        </table>
+        {waiting.length > 0 && <p className="waiting-batters"><strong>Yet to bat</strong> {waiting.map(p => p.name).join(', ')}</p>}
+        {bowling.length > 0 && <table className="cricket-table"><thead><tr><th scope="col">Bowling</th><th scope="col">O</th><th scope="col">R</th><th scope="col">W</th><th scope="col">Econ</th></tr></thead>
+          <tbody>{bowling.map(p => <tr key={p.id} data-active={current && match.status === 'live' && p.id === match.bowlerId}><th scope="row">{p.name}</th>
+            <td>{Math.floor(p.bowlingLegalBalls / 6)}.{p.bowlingLegalBalls % 6}</td>
+            <td>{p.runsConceded}</td><td className="key-stat">{p.wickets}</td>
+            <td>{p.bowlingLegalBalls ? (6 * p.runsConceded / p.bowlingLegalBalls).toFixed(2) : '–'}</td>
+          </tr>)}</tbody></table>}
+      </section>;
+    })}
+  </>;
 }
 export function Highlights({ data }) {
   if (data.summariesLoading) return <p role="status">Loading innings highlights…</p>;
