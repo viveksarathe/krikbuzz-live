@@ -39,3 +39,11 @@ function parseConfig(configSchema, env) {
   }
   return parsed.data;
 }
+
+export function readCommentaryMode(env = process.env) {
+  const mode = env.COMMENTARY_MODE ?? 'continuous';
+  if (mode !== 'continuous' && mode !== 'viewer-only') {
+    throw new Error('COMMENTARY_MODE must be continuous or viewer-only');
+  }
+  return mode;
+}

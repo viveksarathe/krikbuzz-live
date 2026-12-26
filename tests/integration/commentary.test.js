@@ -1,3 +1,9 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import Redis from 'ioredis';
+import WebSocket from 'ws';
+import { attachRealtime } from '../../apps/api/src/realtime/hub.js';
+import { trackViewers, viewingSince } from '../../apps/api/src/realtime/viewers.js';
 import request from 'supertest';
 import { createApp } from '../../apps/api/src/app.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -200,3 +206,101 @@ it.skipIf(!redis)('bounds retries across scheduler jobs and moves on to later ba
     await worker.close();
   }
 }, 18000);
+
+it.skipIf(!redis)('uses watched deliveries only across two hubs and keeps deterministic history', async () => {
+  const presence = new Redis(redis);
+  const servers = [];
+  const sockets = [];
+  let worker;
+  function rows() {
+    return database.pool.query('SELECT seq, source FROM ball_commentary ORDER BY seq').then(result => result.rows);
+  }
+  async function openViewer() {
+    const server = createServer();
+    const hub = attachRealtime(server, { pool: database.pool, onViewers: trackViewers(presence) });
+    servers.push({ server, hub });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const socket = new WebSocket('ws://127.0.0.1:' + server.address().port + '/ws?matchId=demo&since=0');
+    sockets.push(socket);
+    await once(socket, 'open');
+    return socket;
+  }
+  try {
+    await play();
+    await play();
+    const first = await openViewer();
+    await expect.poll(() => viewingSince(presence, 'demo')).not.toBe(Infinity);
+    const second = await openViewer();
+    await expect.poll(() => presence.zcard('krikbuzz:viewers:demo')).toBe(2);
+
+    // The worker sees joined viewers now, but these deliveries precede their leases.
+    await database.pool.query("UPDATE balls SET committed_at = committed_at - interval '1 second'");
+    await database.pool.query(`
+      INSERT INTO commentary_attempts (match_id, seq, attempts, retry_at)
+      VALUES ('demo', 1, 3, now() + interval '1 hour')`);
+    worker = await startCommentary(database.pool, generate, {
+      redis, model: 'fixture', viewerOnly: true, queueName: 'test-' + scope.cycleId,
+    });
+    await expect.poll(rows, { timeout: 5000 }).toEqual([
+      { seq: '1', source: 'fallback' }, { seq: '2', source: 'fallback' },
+    ]);
+    expect(generate).not.toHaveBeenCalled();
+
+    first.close();
+    await expect.poll(() => presence.zcard('krikbuzz:viewers:demo')).toBe(1);
+    await play();
+    await play();
+    await expect.poll(rows, { timeout: 5000 }).toHaveLength(4);
+    expect((await rows()).slice(-2)).toEqual([{ seq: '3', source: 'ai' }, { seq: '4', source: 'ai' }]);
+    expect(generate).toHaveBeenCalledTimes(1);
+
+    second.close();
+    await expect.poll(() => viewingSince(presence, 'demo')).toBe(Infinity);
+    await play();
+    await play();
+    await expect.poll(rows, { timeout: 5000 }).toHaveLength(6);
+    expect((await rows()).slice(-2)).toEqual([{ seq: '5', source: 'fallback' }, { seq: '6', source: 'fallback' }]);
+    expect(generate).toHaveBeenCalledTimes(1);
+    const app = createApp({ pool: database.pool });
+    const { body } = await request(app).get('/api/matches/demo/commentary?since=4').expect(200);
+    expect(body.commentary).toMatchObject([
+      { ballSeq: 5, source: 'fallback', model: null }, { ballSeq: 6, source: 'fallback', model: null },
+    ]);
+  } finally {
+    for (const socket of sockets) socket.terminate();
+    for (const { server, hub } of servers) {
+      hub.close();
+      await new Promise(resolve => server.close(resolve));
+    }
+    await presence.quit();
+    await worker?.close();
+  }
+}, 18000);
+
+it.skipIf(!redis)('persists score updates while the viewer-only provider is rate limited', async () => {
+  const presence = new Redis(redis);
+  const record = trackViewers(presence);
+  let worker;
+  try {
+    record('demo', true);
+    await expect.poll(() => viewingSince(presence, 'demo')).not.toBe(Infinity);
+    await play();
+    await play();
+    generate.mockRejectedValueOnce(Object.assign(new Error('Limited'), { status: 429, retryAfterMs: 60000 }));
+    worker = await startCommentary(database.pool, generate, {
+      redis, viewerOnly: true, queueName: 'test-' + scope.cycleId,
+    });
+    await expect.poll(worker.providerPaused, { timeout: 5000 }).toBe(1);
+    await play();
+    await play();
+    await expect.poll(async () => (await database.pool.query(
+      "SELECT count(*)::int AS count FROM ball_commentary WHERE source = 'fallback'")).rows[0].count,
+    { timeout: 5000 }).toBe(4);
+    expect(generate).toHaveBeenCalledTimes(1);
+  } finally {
+    record('demo', false);
+    await presence.quit();
+    await worker?.close();
+  }
+}, 12000);

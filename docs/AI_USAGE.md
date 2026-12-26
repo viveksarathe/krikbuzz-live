@@ -71,3 +71,9 @@ The Primary Developer implemented the offline scorecard and verified it against 
 The Primary Developer implemented the wicket alert workflow. Tests used a controlled push sender and did not contact an external notification service.
 
 Voice Ask uses browser recognition with an explicit microphone click. The Krikbuzz API receives the edited text on submission. Browser tests injected a controlled recognizer and made no speech-service or Sarvam calls.
+
+Viewer-only commentary was implemented with Codex and independently reviewed. PostgreSQL and Redis were real isolated local services. Provider responses in tests were injected fixtures. This milestone made no Sarvam calls.
+
+The owner authorized a capped live Sarvam commentary smoke. One synthetic two-ball request used 770 input tokens and 23 output tokens, with zero cached. No fan data was sent. No provider request was made for the empty or disconnected phases.
+
+The shared Sarvam budget covers commentary, moderation, Ask and generated highlights. No live calls were made to validate the budget change. Concurrent reservations and failure handling used an injected provider.

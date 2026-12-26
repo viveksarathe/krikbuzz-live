@@ -44,7 +44,7 @@ export function selectHighlights(candidates, ids) {
   });
 }
 
-export async function processSummary(pool, select, scope, attempts, model) {
+export async function processSummary(pool, select, scope, attempts, model, { deterministic = false } = {}) {
   const { matchId, cycleId, innings, finalSeq } = scope;
   const { rows } = await pool.query(`
     SELECT b.event_payload
@@ -61,15 +61,16 @@ export async function processSummary(pool, select, scope, attempts, model) {
     SELECT p.id, p.name FROM players p JOIN matches m ON p.team_id IN (m.home_team_id, m.away_team_id)
     WHERE m.id = $1`, [matchId]);
   const candidates = highlightCandidates(balls, { players });
-  let source = 'ai';
-  let highlights;
+  let source = 'fallback';
+  let highlights = candidates.slice(0, 3);
   try {
     const options = candidates.map(({ id, text }) => ({ id, text }));
-    highlights = selectHighlights(candidates, await select(options));
+    if (!deterministic) {
+      highlights = selectHighlights(candidates, await select(options));
+      source = 'ai';
+    }
   } catch (error) {
     if (attempts < 2 && ![401, 403].includes(error.status)) throw error;
-    source = 'fallback';
-    highlights = candidates.slice(0, 3);
   }
   await withTransaction(pool, async client => {
     const row = await client.query(`

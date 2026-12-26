@@ -17,7 +17,7 @@ function parseUpgrade(request, origin) {
   return { matchId, cursor: Number(cursor) };
 }
 
-export function attachRealtime(server, { pool, subscriber, origin, reconcileMs = 500 }) {
+export function attachRealtime(server, { pool, subscriber, origin, reconcileMs = 500, onViewers }) {
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const rooms = new Map();
   let subscribed = false;
@@ -28,8 +28,10 @@ export function attachRealtime(server, { pool, subscriber, origin, reconcileMs =
     if (!rooms.has(matchId)) rooms.set(matchId, { matchId, pool, clients: new Set() });
     const room = rooms.get(matchId);
     function remove() {
-      room.clients.delete(client);
-      if (!room.clients.size && rooms.get(matchId) === room) rooms.delete(matchId);
+      if (room.clients.delete(client) && !room.clients.size) {
+        rooms.delete(matchId);
+        onViewers?.(matchId, false);
+      }
     }
     const client = {
       socket, cursor, alive: true, synced: false,
@@ -39,6 +41,7 @@ export function attachRealtime(server, { pool, subscriber, origin, reconcileMs =
       },
     };
     room.clients.add(client);
+    if (room.clients.size === 1) onViewers?.(matchId, true);
     socket.on('pong', () => { client.alive = true; });
     socket.on('message', () => client.close(1008));
     socket.on('error', () => { remove(); socket.terminate(); });
@@ -98,6 +101,9 @@ export function attachRealtime(server, { pool, subscriber, origin, reconcileMs =
   subscriber?.on('ready', subscribe);
   if (subscriber) subscribe();
   const polling = setInterval(reconcile, reconcileMs);
+  const refreshViewers = onViewers && setInterval(() => {
+    for (const matchId of rooms.keys()) onViewers(matchId, true);
+  }, 2000);
   const heartbeat = setInterval(() => {
     for (const room of rooms.values()) {
       for (const client of room.clients) {
@@ -118,12 +124,14 @@ export function attachRealtime(server, { pool, subscriber, origin, reconcileMs =
       closed = true;
       clearInterval(polling);
       clearInterval(heartbeat);
+      clearInterval(refreshViewers);
       server.off('upgrade', upgrade);
       subscriber?.off('message', message);
       subscriber?.off('close', offline);
       subscriber?.off('end', offline);
       subscriber?.off('ready', subscribe);
       for (const room of rooms.values()) {
+        onViewers?.(room.matchId, false);
         for (const client of room.clients) client.socket.terminate();
         room.clients.clear();
       }

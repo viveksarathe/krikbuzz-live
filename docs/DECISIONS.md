@@ -123,3 +123,13 @@ Store one public scorecard snapshot per browser origin. Cache the versioned prod
 Wicket alerts use explicit per-browser opt-in for signed-in fans. Accept the initial Chromium FCM endpoint only. Keep request expansion and provider delivery outside the scoring transaction. Expire jobs after two minutes and retry at most twice after the first attempt.
 
 Voice Ask defaults to en-IN and uses the browser's speech recognition service on explicit activation. Text entry remains available, with recognized text editable before the existing grounded Ask request is sent.
+
+## Viewer-only commentary
+
+The owner selected idle-room score updates to limit AI costs. Viewed recent deliveries use the existing Sarvam generator, with Redis leases shared by API replicas. The worker also resolves stale history and exhausted retry rows to labeled score updates. In viewer-only mode innings highlights use the deterministic evidence candidates. Chat moderation and Ask still call Sarvam on demand. The default remains continuous for existing deployments. Viewer-only mode gives up every-ball AI coverage and does not enforce a monetary cap.
+
+The capped real request showed that the current two-ball prompt uses substantially more input than the earlier compact-prompt planning assumption. Estimate continuous watched commentary from measured payload sizes and observed watch time.
+
+## ₹500 Sarvam application budget
+
+Atomically reserve the estimated upper bound in one durable PostgreSQL row before calling Sarvam from any API replica or worker. Reconcile against reported tokens under the configured model ceilings only when usage is valid. Retain the reservation when billing is uncertain and give no cache discount. Do not reset across deployments or include earlier smoke calls. The provider's account balance is a separate control.
