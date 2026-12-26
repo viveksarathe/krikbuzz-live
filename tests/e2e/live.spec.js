@@ -124,7 +124,13 @@ test('the production app reopens an evidenced public scorecard while offline', a
     await context.setOffline(false);
     await page.close();
     hub?.close();
-    if (server.listening) await new Promise(resolve => server.close(resolve));
+    if (server.listening) {
+      await new Promise(resolve => {
+        server.close(resolve);
+        // Offline reloads can leave Chromium's HTTP connections open after page.close().
+        server.closeAllConnections();
+      });
+    }
     await database.close();
   }
 });
