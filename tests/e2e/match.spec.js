@@ -532,3 +532,72 @@ test('install uses a browser prompt when available and offers a manual guide oth
   await page.evaluate(() => globalThis.dispatchEvent(new Event('appinstalled')));
   await expect(button(page, 'Install app')).toHaveCount(0);
 });
+
+test('refresh resumes from the committed cursor and counts only ordered replay', async ({ page }) => {
+  const { balls, cursors, sockets } = await watch(page);
+  const key = 'krikbuzz:cursor:v1:demo';
+  await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('3');
+  const next = { ...delivery(4, 8), cycleId: '00000000-0000-4000-8000-000000000002' };
+  balls.push(next, { ...next, seq: 5, deliveryInOver: 2 });
+  await page.routeWebSocket('**/ws?*', socket => {
+    cursors.push(Number(new URL(socket.url()).searchParams.get('since')));
+    sockets.push(socket);
+    socket.send(JSON.stringify(next));
+    socket.send(JSON.stringify(next));
+  });
+  await page.reload();
+  await expect.poll(() => cursors.at(-1)).toBe(3);
+  await expect(page.getByText('Catching up', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recovered 1 delivery', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('4');
+  sockets.at(-1).send(JSON.stringify(balls.at(-1)));
+  sockets.at(-1).send(JSON.stringify({ type: 'sync_complete', lastSeq: 5 }));
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
+  await expect(page.locator('.feed li .seq')).toHaveText(['#5', '#4', '#3', '#2', '#1']);
+  await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('5');
+});
+
+test('reopening a browser profile in standalone mode restores the previous match cursor', async ({ browser }) => {
+  const first = await browser.newContext();
+  const original = await first.newPage();
+  await watch(original);
+  const storageState = await first.storageState();
+  await first.close();
+  const reopened = await browser.newContext({ storageState });
+  try {
+    const page = await reopened.newPage();
+    await page.addInitScript(() => Object.defineProperty(globalThis.navigator, 'standalone', { value: true }));
+    const { cursors } = await watch(page, 'fan', false, [delivery(4, 6), delivery(5, 6)]);
+    expect(cursors[0]).toBe(3);
+    await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
+    await expect(page.locator('.feed li .seq')).toHaveText(['#5', '#4', '#3', '#2', '#1']);
+  } finally {
+    await reopened.close();
+  }
+});
+
+test('invalid and future cursors reset safely without affecting other matches', async ({ page }) => {
+  const { cursors } = await watch(page);
+  for (const bad of ['-1', 'NaN', '3.5', '9999999999999999999', '99']) {
+    await page.evaluate(value => {
+      globalThis.localStorage.setItem('krikbuzz:cursor:v1:demo', value);
+      globalThis.localStorage.setItem('krikbuzz:cursor:v1:other', '7');
+    }, bad);
+    await page.reload();
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    expect(cursors.at(-1)).toBe(3);
+    expect(await page.evaluate(() => globalThis.localStorage.getItem('krikbuzz:cursor:v1:other'))).toBe('7');
+  }
+});
+
+test('a replay gap reconnects at the last processed ball without counting duplicates', async ({ page }) => {
+  const { sockets, balls, cursors } = await watch(page);
+  balls.push(delivery(4, 8), delivery(5, 10), delivery(6, 12));
+  const socket = sockets.at(-1);
+  socket.send(JSON.stringify(balls[3]));
+  socket.send(JSON.stringify(balls[5]));
+  await expect.poll(() => cursors.at(-1)).toBe(4);
+  await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
+  await expect(page.locator('.feed li .seq')).toHaveText(['#6', '#5', '#4', '#3', '#2', '#1']);
+});

@@ -178,3 +178,9 @@ Use one swipeable filter row on phones, align score baselines, and keep Scorecar
 
 ### 2026-12-27 · Ask and PWA fixes
 Count credited batting boundaries including no-balls. Use inclusive over ranges in one innings, label partial overs and refuse unavailable ranges. Capture the install event in the document head and wait for appinstalled before hiding Install.
+
+### 2026-12-27 · Submission deployment
+Verified the release archive checksum and compared built and running image IDs. Retained the previous API and web images for rollback.
+
+### 2026-12-27 · Persistent replay
+Save the cursor after React commits the feed. First visits use the snapshot. Reconnects use the saved sequence across cycle changes. Show the recovered count until the next reconnect. Reject gaps and ignore duplicates. Invalid local values use the snapshot. An explicit server rejection resets the cursor to zero.

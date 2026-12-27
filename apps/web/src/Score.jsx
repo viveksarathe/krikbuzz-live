@@ -12,7 +12,7 @@ function TeamBadge({ team }) {
   return team?.shortName ? <span className="team-badge" aria-hidden="true">{team.shortName}</span> : null;
 }
 
-export function Scoreboard({ match, connection, session, refresh, balls = [] }) {
+export function Scoreboard({ match, connection, recovered, session, refresh, balls = [] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const team = id => match.teams.find(t => t.id === id)?.name;
@@ -35,6 +35,9 @@ export function Scoreboard({ match, connection, session, refresh, balls = [] }) 
   return <section className="scoreboard" aria-label="Match score">
     <div className="topline">
       <span className="status" role="status" data-live={connection === 'Live'}>{connection}</span>
+      {recovered > 0 && <span className="match-format">
+        Recovered {recovered} {recovered === 1 ? 'delivery' : 'deliveries'}
+      </span>}
       {match.id === 'demo' && <span className="match-format">Demo match</span>}
     </div>
     <h2 className="match-title" aria-label={matchup}>

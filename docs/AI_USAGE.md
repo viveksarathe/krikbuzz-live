@@ -120,3 +120,9 @@ Codex inspected Chromium previews and adjusted Score.jsx and styles.css.
 
 ### 2026-12-27 · Ask and PWA fixes
 Codex implemented and independently reviewed the fixes. Local regression checks used a controlled planner and no paid requests. The Sarvam budget and rate limiter remain in place.
+
+### 2026-12-27 · Submission deployment
+Live Ask verification used local planning and one synthetic fan. The API reported the ₹500 cap. No paid prompts were sent by the verification script.
+
+### 2026-12-27 · Persistent replay
+Codex implemented replay and browser tests. Replay uses stored deliveries without model calls.

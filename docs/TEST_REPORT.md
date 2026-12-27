@@ -331,3 +331,9 @@ npm run test:e2e passed 44/44 including the build. Lint and diff checks passed. 
 
 ### 2026-12-27 · Ask and PWA fixes
 npm test passed 152 cases. The focused Ask integration suite passed 12 cases after correcting a fixture that introduced unrequested filters. Chromium ran two install tests using a dismissed prompt and a separate appinstalled event. Lint passed after a browser global correction. No physical Android device was detected. The original production manifest returned application/octet-stream. Chromium reported no installability errors. Python urllib could not verify the local trust chain, while Chromium verified HTTPS.
+
+### 2026-12-27 · Submission deployment
+GitHub runs 52100481676 and 52100476607 passed. Readiness passed. Live Chromium verified the manifest MIME type, root service worker control, cached shell, PNG sizes and zero installability errors. No native event was received in headless Chromium. No Android device was available. The live answer matched all 30 deliveries through 25264. The build reported three moderate npm vulnerabilities.
+
+### 2026-12-27 · Persistent replay
+The focused replay checks passed 10/10. The full browser suite passed 52/52 via npm run test:e2e with local PostgreSQL, Redis and Chromium. Build, lint and diff checks passed. Standalone mode used a browser flag and restored storage. Physical PWA reopening was not tested.

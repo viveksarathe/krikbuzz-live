@@ -125,3 +125,9 @@ Updated the mobile match header, navigation, tracker spacing and feed layout loc
 
 ### 2026-12-27 · Ask and PWA fixes
 Final submission fixes for Ask and PWA on feat/submission-polish. PR #29 tracks the release.
+
+### 2026-12-27 · Submission deployment
+Deployed fb4f630 API and web. PR #29 passed both checks. Automatic approval review blocked the merge pending explicit authorization.
+
+### 2026-12-27 · Persistent replay
+Added persistent per-match WebSocket replay across reloads and browser reopening. The release includes the previous Ask and PWA deployment notes.
