@@ -1,3 +1,4 @@
+import { Icon } from './Icon.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { request } from './api.js';
 import { VoiceQuestion } from './VoiceQuestion.jsx';
@@ -40,7 +41,7 @@ export function Account({ onSuccess, close }) {
 
 export function Rankings({ rows }) {
   return <>
-    <h2>Leaderboard</h2>
+    <h2 className="icon-heading"><Icon name="rankings" />Leaderboard</h2>
     {rows.length ? <table>
       <thead><tr><th>Fan</th><th>Rank</th><th>Points</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.userId}><th scope="row">{row.name}</th><td>{row.rank}</td><td>{row.points}</td></tr>)}</tbody>
@@ -143,7 +144,7 @@ export function FanPanel({ view, data, session, signIn }) {
     }
   }
   return <>
-    {view !== 'Predict' && <h2>{chat ? 'Match chat' : 'Ask about the match'}</h2>}
+    {view !== 'Predict' && <h2 className="icon-heading"><Icon name={chat ? 'chat' : 'ask'} />{chat ? 'Match chat' : 'Ask about the match'}</h2>}
     {!fan ? <p>{session ? 'This feature is available to fans.' :
       <button onClick={signIn}>Sign in to {chat ? 'chat' : view === 'Ask' ? 'ask a question' : 'predict'}</button>}</p>
       : view === 'Predict' ? <Prediction {...{ data, submit, busy }} />

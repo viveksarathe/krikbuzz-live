@@ -5,9 +5,10 @@ import { useMatch } from './useMatch.js';
 import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
 import { loadScorecard, saveScorecard } from './offline.js';
+import { Icon } from './Icon.jsx';
 import { WicketAlerts } from './WicketAlerts.jsx';
 
-const views = ['Feed', 'Scorecard', 'Predict', 'Chat', 'Ask'];
+const views = { Feed: 'feed', Scorecard: 'score', Predict: 'trophy', Chat: 'chat', Ask: 'ask' };
 
 function subscribeOnline(change) {
   window.addEventListener('online', change);
@@ -48,7 +49,8 @@ function MatchCentre({ id, session, signIn }) {
     <Scoreboard match={match} connection={connection} session={session} refresh={refresh} />
     {error && <div className="notice" role="alert">{error.message} <button onClick={data.retry}>Retry</button></div>}
     <nav aria-label="Match sections">
-      {views.map(name => <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</button>)}
+      {Object.entries(views).map(([name, icon]) => <button key={name} aria-pressed={view === name}
+        onClick={() => setView(name)}><Icon name={icon} />{name}</button>)}
     </nav>
     <div className="columns">
       <section className="panel" aria-label={view}>
@@ -84,10 +86,10 @@ export default function App() {
   return <div className="shell">
     <a className="skip" href="#match">Skip to match</a>
     <header className="site-header">
-      <h1><span className="mark" aria-hidden="true">K</span><span>Krikbuzz Live</span></h1>
+      <h1><span className="mark"><Icon name="brand" /></span><span>Krikbuzz Live</span></h1>
       {session ? <div className="account"><span>{session.user.name}</span>
-        <button onClick={() => setSession(null)}>Sign out</button></div>
-        : <button aria-expanded={account} onClick={() => setAccount(!account)}>Sign in</button>}
+        <button className="icon-control" onClick={() => setSession(null)}><Icon name="signOut" />Sign out</button></div>
+        : <button className="icon-control" aria-expanded={account} onClick={() => setAccount(!account)}><Icon name="signIn" />Sign in</button>}
     </header>
     {account && !session && <Account onSuccess={value => { setSession(value); setAccount(false); }}
       close={() => setAccount(false)} />}

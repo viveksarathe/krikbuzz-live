@@ -90,6 +90,12 @@ services:
     environment:
       <<: *worker-env
       SIM_INTERVAL_MS: ${SIM_INTERVAL_MS:-2000}
+      COMMENTARY_LOOKAHEAD: ${COMMENTARY_LOOKAHEAD:-0}
+      COMMENTARY_MODE: ${COMMENTARY_MODE:-continuous}
+      SARVAM_BUDGET_INR: ${SARVAM_BUDGET_INR:-500}
+      AI_MODE: ${AI_MODE:-disabled}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_MODEL: ${SARVAM_MODEL:-sarvam-105b-conversations}
 
   outbox:
     <<: *worker

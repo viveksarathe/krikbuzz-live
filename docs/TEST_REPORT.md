@@ -289,3 +289,11 @@ The local revision passed 142 unit and contract tests, lint and build. The first
 Database integration: 90/90 with two workers. Browser: 36/36, including pending commentary, rejected text, and the rendered fallback on mobile and desktop. The browser test persists the fallback directly; worker scheduling is covered separately by integration tests. Earlier integration attempts exposed strict scoring schema rejecting metadata (fixed), a stale fixture expectation (fixed), and database setup and prediction timeouts under concurrent load.
 
 Pre-release worker check: 11/11 commentary integration tests passed. With a viewer connected, unsupported provider prose resulted in fallback rows and durable commentary outbox events.
+
+### Commentary lookahead
+
+Passed 92 integration tests with two workers, 142 unit and contract tests, 36 desktop/mobile browser tests, lint and production build. The new tests verify speculative balls are not persisted early, individual rejected lines fall back, admin advances invalidate the plan, late batches do not delay scoring, and embedded commentary appears for live and replayed events. Browser and integration tests used provider fixtures. Live Sarvam timing, cost per accepted line and production cadence with lookahead enabled remain unverified.
+
+Viewer-only lookahead: 14/14 commentary integration tests passed using a separate Redis database. The first run shared viewer leases with the preview and failed an exact lease-count assertion. A separate local preview sample returned three deterministic score updates while no viewer was connected.
+
+Updated per owner review: the buffer can use previously prepared AI lines after viewers leave. All 14 commentary integration tests passed, including draining the prepared batch, switching to deterministic score updates, and confirming the provider call count stays at one.

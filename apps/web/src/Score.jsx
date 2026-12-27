@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './Icon.jsx';
 import { request } from './api.js';
 
 export function Scoreboard({ match, connection, session, refresh }) {
@@ -6,6 +7,7 @@ export function Scoreboard({ match, connection, session, refresh }) {
   const [error, setError] = useState('');
   const team = id => match.teams.find(t => t.id === id)?.name;
   const { score } = match;
+  const batting = match.teams.find(item => item.id === match.battingTeamId);
   async function simulate() {
     setBusy(true);
     setError('');
@@ -26,8 +28,11 @@ export function Scoreboard({ match, connection, session, refresh }) {
     <h2 className="match-title">{match.teams.map(t => t.name).join(' vs ')}</h2>
     {score ? <>
       <div className="scoreline">
-        <div className="batting-card"><span>{team(match.battingTeamId)} · Innings {match.innings}</span>
-          <div className="score"><strong>{score.runs}/{score.wickets}</strong> <span>{score.overs} overs</span></div>
+        <div className="batting-card">
+          {batting?.shortName && <span className="team-badge" aria-hidden="true">{batting.shortName}</span>}
+          <div><span>{batting?.name} · Innings {match.innings}</span>
+            <div className="score"><strong>{score.runs}/{score.wickets}</strong> <span>{score.overs} overs</span></div>
+          </div>
         </div>
         <dl>
           <div><dt>Run rate</dt><dd>{score.runRate.toFixed(2)}</dd></div>
@@ -69,7 +74,7 @@ function overGroups(balls) {
 export function Feed({ data: { balls, commentary, card, loadOlder, hasOlder } }) {
   const names = new Map(card?.innings.flatMap(i => i.players.map(p => [p.id, p.name])));
   return <>
-    <h2 className="cricket-heading">Ball by ball</h2>
+    <h2 className="cricket-heading icon-heading"><Icon name="feed" />Ball by ball</h2>
     {!balls.length && <p>No deliveries yet.</p>}
     {overGroups(balls).map(({ key, deliveries }) => {
       const latest = deliveries[0];
@@ -110,7 +115,7 @@ export function Feed({ data: { balls, commentary, card, loadOlder, hasOlder } })
 export function Scorecard({ data: { card, match } }) {
   if (!card?.innings.length) return <p>Scorecard unavailable until play begins.</p>;
   return <>
-    <h2 className="cricket-heading">Scorecard</h2>
+    <h2 className="cricket-heading icon-heading"><Icon name="score" />Scorecard</h2>
     {card.innings.map(innings => {
       const team = match.teams.find(t => t.id === innings.battingTeamId);
       const current = innings.number === match.innings;
@@ -150,7 +155,7 @@ export function Highlights({ data }) {
   if (data.summariesError) return <p role="status">Innings highlights are currently unavailable.</p>;
   if (!data.summaries.length) return null;
   return <section className="results" aria-label="Innings highlights">
-    <h2>Innings highlights</h2>
+    <h2 className="icon-heading"><Icon name="history" />Innings highlights</h2>
     {data.summaries.map(summary => <details className="answer" key={summary.cycleId + ':' + summary.innings}>
       <summary>Match {summary.cycleNo} · Innings {summary.innings} · {summary.source === 'ai' ? 'AI selected' : 'Fallback facts'}</summary>
       <ol>{summary.highlights.map(item => <li key={item.id}>

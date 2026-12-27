@@ -8,6 +8,7 @@ import request from 'supertest';
 import { createApp } from '../../apps/api/src/app.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGenerator } from '../../apps/api/src/services/sarvam.js';
+import { createLookahead } from '../../apps/api/src/modules/commentary/lookahead.js';
 import { startCommentary } from '../../apps/api/src/modules/commentary/worker.js';
 import { processBatch } from '../../apps/api/src/modules/commentary/service.js';
 import { advanceDelivery, initializeMatch } from '../../apps/api/src/modules/match/service.js';
@@ -319,3 +320,91 @@ it.skipIf(!redis)('persists score updates while the viewer-only provider is rate
     await worker?.close();
   }
 }, 12000);
+
+
+it('prepares twelve lines privately and commits only the matching commentary with each delivery', async () => {
+  generate.mockImplementationOnce(async facts => facts.map(({ seq, outcome }, index) => ({
+    seq, text: index === 1 ? 'Invented shot — ' + outcome + '.' : outcome + '.',
+  })));
+  const lookahead = createLookahead({
+    generate, model: 'fixture', canGenerate: async () => true, onProviderError: vi.fn(),
+  });
+  const tick = async () => {
+    const ball = await advanceDelivery(database.pool, scope.matchId, lookahead.choose);
+    lookahead.afterCommit();
+    return ball;
+  };
+  expect((await tick()).commentary).toMatchObject({ source: 'fallback', ballSeq: 1 });
+  await lookahead.drain();
+  const facts = generate.mock.calls[0][0];
+  expect(facts.map(({ seq }) => seq)).toEqual(Array.from({ length: 12 }, (_, i) => i + 2));
+  expect(facts[0]).toMatchObject({ batter: expect.any(String), bowler: expect.any(String) });
+  const durable = await database.pool.query('SELECT seq FROM balls ORDER BY seq');
+  expect(durable.rows.map(row => row.seq)).toEqual(['1']);
+
+  const second = await tick();
+  expect(second.commentary).toMatchObject({ source: 'ai', ballSeq: 2, text: facts[0].outcome + '.' });
+  const third = await tick();
+  expect(third.commentary).toMatchObject({ source: 'fallback', ballSeq: 3 });
+  const { rows: [row] } = await database.pool.query("SELECT payload FROM outbox_events WHERE event_type = 'ball' AND payload->>'seq' = '2'");
+  expect(row.payload.commentary).toEqual(second.commentary);
+
+  await play();
+  expect((await tick()).commentary).toMatchObject({ source: 'fallback', ballSeq: 5 });
+  await lookahead.drain();
+  expect(generate.mock.calls[1][0][0].seq).toBe(6);
+});
+
+it('does not wait for a late batch or attach any of its lines after playback starts', async () => {
+  const gate = Promise.withResolvers();
+  generate.mockImplementationOnce(async facts => {
+    await gate.promise;
+    return facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' }));
+  });
+  const lookahead = createLookahead({
+    generate, model: 'fixture', canGenerate: async () => true, onProviderError: vi.fn(),
+  });
+  const tick = async () => {
+    const ball = await advanceDelivery(database.pool, scope.matchId, lookahead.choose);
+    lookahead.afterCommit();
+    return ball;
+  };
+  await tick();
+  try {
+    expect((await tick()).commentary.source).toBe('fallback');
+  } finally {
+    gate.resolve();
+    await lookahead.drain();
+  }
+  expect((await tick()).commentary.source).toBe('fallback');
+});
+
+
+it('keeps prepared AI lines after the last viewer leaves without requesting another batch', async () => {
+  let watching = true;
+  const hasViewers = async () => watching;
+  const lookahead = createLookahead({
+    generate, model: 'fixture', canGenerate: hasViewers, onProviderError: vi.fn(),
+  });
+  const tick = async () => {
+    const ball = await advanceDelivery(database.pool, scope.matchId, lookahead.choose);
+    lookahead.afterCommit();
+    return ball;
+  };
+  await tick();
+  await lookahead.drain();
+  expect((await tick()).commentary.source).toBe('ai');
+
+  watching = false;
+  for (let i = 0; i < 14; i++) {
+    const ball = await tick();
+    if (ball.seq <= 13) {
+      expect(ball.commentary).toMatchObject({ source: 'ai', model: 'fixture' });
+    } else {
+      expect(ball.commentary).toMatchObject({ source: 'fallback', model: null });
+      expect(ball.commentary.text).toContain('Score ' + ball.score.runs + '/' + ball.score.wickets + '.');
+    }
+  }
+  await lookahead.drain();
+  expect(generate).toHaveBeenCalledTimes(1);
+});

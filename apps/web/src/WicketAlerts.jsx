@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Icon } from './Icon.jsx';
 import { request } from './api.js';
 
 const path = '/api/matches/demo/notifications';
@@ -61,7 +62,7 @@ export function WicketAlerts({ session }) {
   }
 
   return <section className="results" aria-label="Wicket alerts">
-    <h2>Wicket alerts</h2>
+    <h2 className="icon-heading"><Icon name="bell" />Wicket alerts</h2>
     <div className="actions">
       <button disabled={busy} onClick={() => change(true)}>Enable wicket alerts</button>
       <button disabled={busy} onClick={() => change(false)}>Turn off alerts</button>

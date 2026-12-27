@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { withTransaction } from '../../db/pool.js';
 
-const response = z.array(z.strictObject({
+const lineSchema = z.strictObject({
   seq: z.int().positive(),
   text: z.string().trim().min(1).max(220),
-})).min(1).max(2);
+});
+const response = z.array(lineSchema).min(1).max(2);
 
 function render(ball, templateId) {
   const { totalRuns, score, dismissalType, extraType, boundary, batter, bowler } = ball;
@@ -48,6 +49,36 @@ export function validateCommentary(text, facts) {
   return text;
 }
 
+export function scoreUpdate(ball) {
+  return { text: render(ball, 'score'), source: 'fallback', model: null };
+}
+
+export async function generatePreparedLines(balls, generate, model) {
+  const facts = balls.map(commentaryFacts);
+  const output = await generate(structuredClone(facts));
+  if (!Array.isArray(output)) return new Map();
+  const lines = new Map();
+  const seen = new Set();
+  for (const entry of output) {
+    const parsed = lineSchema.safeParse(entry);
+    if (!parsed.success) continue;
+    const { seq, text } = parsed.data;
+    const fact = facts.find(item => item.seq === seq);
+    if (!fact) continue;
+    if (seen.has(seq)) {
+      lines.delete(seq);
+      continue;
+    }
+    seen.add(seq);
+    try {
+      lines.set(seq, { text: validateCommentary(text, fact), source: 'ai', model });
+    } catch {
+      // This delivery keeps its score update. Other valid lines are still usable.
+    }
+  }
+  return lines;
+}
+
 export async function pending(pool, { matchId, cycleId, viewerOnly = false }) {
   const { rows } = await pool.query(`
     SELECT b.event_payload AS ball, batter.name AS batter, bowler.name AS bowler,
@@ -67,7 +98,7 @@ export async function pending(pool, { matchId, cycleId, viewerOnly = false }) {
     .map(({ ball, batter, bowler, recent, committed }) => ({ ...ball, batter, bowler, recent, committed }));
 }
 
-async function save(client, ball, text, source, model) {
+export async function save(client, ball, text, source, model) {
   const { matchId, cycleId, seq } = ball;
   const inserted = await client.query(`
     INSERT INTO ball_commentary (match_id, seq, text, source, model)

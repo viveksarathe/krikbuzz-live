@@ -11,6 +11,7 @@ export function acceptBall(state, ball) {
   if (ball.seq !== state.cursor + 1) return null;
   const commentary = { ...state.commentary };
   delete commentary[ball.seq - maxFeed];
+  if (ball.commentary) commentary[ball.seq] = ball.commentary;
   return { ...state, cursor: ball.seq, latest: ball, commentary, balls: [ball, ...state.balls].slice(0, maxFeed) };
 }
 

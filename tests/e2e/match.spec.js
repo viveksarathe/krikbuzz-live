@@ -246,14 +246,20 @@ test('voice Ask keeps the typed flow available without browser recognition', asy
 
 test('reconnects from the last applied sequence and replays missed balls', async ({ page }) => {
   const { sockets, cursors, balls } = await watch(page);
-  const fourth = delivery(4, 8);
+  const fourth = { ...delivery(4, 8), commentary: {
+    matchId: 'demo', cycleId, ballSeq: 4, text: 'Wells plays through cover.', source: 'ai', model: 'fixture',
+  } };
   balls.push(fourth);
   sockets.at(-1).send(JSON.stringify(fourth));
   await expect(page.getByText('8/0', { exact: true }).first()).toBeVisible();
-  balls.push(delivery(5, 10), delivery(6, 12));
+  await expect(page.getByText('Wells plays through cover.', { exact: true })).toBeVisible();
+  balls.push(delivery(5, 10), { ...delivery(6, 12), commentary: {
+    matchId: 'demo', cycleId, ballSeq: 6, text: 'Wells plays a forward defence.', source: 'ai', model: 'fixture',
+  } });
   await sockets.at(-1).close({ code: 1012, reason: 'Restart' });
   await expect.poll(() => cursors.at(-1)).toBe(4);
   await expect(page.getByText('12/0', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Wells plays a forward defence.', { exact: true })).toBeVisible();
   await expect(page.getByText('Live', { exact: true }).first()).toBeVisible();
 });
 

@@ -172,3 +172,16 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 .player-status { display: block; font-weight: 450; font-size: .73rem; }
 .waiting-batters { margin: 0; padding: 10px 14px; font-size: .82rem; }
 .waiting-batters strong { margin-right: 6px; color: var(--ink); }
+
+.ui-icon { width: 1.1em; height: 1.1em; flex: 0 0 auto; }
+.site-header .mark { display: inline-grid; width: 2.4rem; height: 2.4rem; padding: 0; place-items: center; background: #345acc; color: white; }
+.site-header .mark .ui-icon { width: 1.6rem; height: 1.6rem; }
+.icon-control, .icon-heading, nav button { display: inline-flex; align-items: center; justify-content: center; gap: .5em; }
+.icon-heading { justify-content: flex-start; }
+.icon-heading .ui-icon { color: var(--accent); }
+.batting-card { display: flex; align-items: center; gap: 12px; }
+.scoreline .team-badge { flex: 0 0 auto; padding: 9px; border-radius: 9px; background: #304782; font-weight: 750; }
+@media (max-width: 480px) {
+  nav button { gap: 3px; flex-direction: column; }
+  nav button .ui-icon { width: 1.25em; height: 1.25em; }
+}

@@ -82,3 +82,8 @@ The shared Sarvam budget covers commentary, moderation, Ask and generated highli
 ### Commentary prose revision
 
 Sarvam generates commentary from compact delivery facts in the local revision. One 160-output-token probe before the prompt example returned HTTP 200, but the shot phrasing needed improvement.
+
+
+### Commentary lookahead
+
+One Sarvam request handles up to 12 delivery packets. The provider sees all packets in the request. Every accepted line is checked against its own packet for vocabulary and exact outcome, which is not a semantic proof of factual correctness. The same shared budget ledger and viewer presence checks apply. Use database source counts and ledger deltas to estimate cost per accepted line in a controlled sample.

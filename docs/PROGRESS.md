@@ -85,3 +85,8 @@ The local viewer-only release now defaults to a shared ₹500 Sarvam application
 Local commentary revision stores simulated delivery details and asks Sarvam for a sentence from those facts. Deployment pending.
 
 Release checklist: deploy the exact CI-verified commit using the existing Compose project and release environment. Confirm viewer-only commentary and the ₹500 ledger limit for both API and worker. This revision adds no database migration. Retain the d2820ea release directory and its images for rollback. After promotion, check HTTPS health and readiness, confirm a fresh signed-out session receives a score before commentary, and compare the ledger after disconnecting all test viewers.
+
+
+### Commentary lookahead
+
+Implemented optional 12-delivery Sarvam lookahead for the release Compose simulator. Enable with COMMENTARY_LOOKAHEAD=1 after owner review. No release or database migration has been applied.

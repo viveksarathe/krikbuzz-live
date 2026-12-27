@@ -138,3 +138,10 @@ Atomically reserve the estimated upper bound in one durable PostgreSQL row befor
 ### Commentary prose revision
 
 Keep the recorded outcome as the closing phrase and restrict accepted words to the delivery facts and simple connectors. This check does not prove every word is used in its intended context.
+
+
+### Commentary lookahead
+
+The simulator leader projects deliveries with the normal scoring engine and rotation, then prepares commentary asynchronously. It freezes each batch at its first delivery and invalidates buffered plans on sequence or cycle changes. It stops planning at innings boundaries. Fresh starts, inactive rooms, delayed batches and rejected lines use score updates to preserve cadence. Prepared notes are committed with the scored ball and replay from the same stored event.
+
+In viewer-only lookahead mode, a viewer lease is required before starting a new provider request. Accepted commentary that is already buffered is still used after the last viewer leaves. Deliveries without a prepared AI line use deterministic score updates.

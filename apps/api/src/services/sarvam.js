@@ -9,7 +9,7 @@ const prompt = [
   'Return only a JSON object with one boolean field named allow.',
 ].join(' ');
 
-async function complete(config, request, system, content, max_tokens) {
+async function complete(config, request, system, content, max_tokens, timeoutMs = 3000) {
   const { AI_MODE, SARVAM_MODEL: model, SARVAM_API_KEY: key, SARVAM_BASE_URL: base } = config;
   if (AI_MODE !== 'sarvam' || !key?.trim() || !model?.trim() || (base && base !== endpoint)) {
     throw new Error('Provider unavailable');
@@ -17,7 +17,7 @@ async function complete(config, request, system, content, max_tokens) {
   const response = await request(endpoint + '/v2/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'api-subscription-key': key },
-    signal: AbortSignal.timeout(3000),
+    signal: AbortSignal.timeout(timeoutMs),
     redirect: 'error',
     body: JSON.stringify({
       model, max_tokens, temperature: 0, response_format: { type: 'json_object' },
@@ -73,7 +73,7 @@ export function createGenerator(config, request = fetch) {
     'Use simple connecting words such as bowls, goes, plays, and, to, with, and the. Do not add any new facts.',
   ].join(' ');
   return async facts => {
-    const output = await complete(config, request, system, JSON.stringify(facts), 160);
+    const output = await complete(config, request, system, JSON.stringify(facts), Math.max(160, facts.length * 72), facts.length > 2 ? 12000 : 3000);
     return z.strictObject({ lines: z.array(z.unknown()) }).parse(output).lines;
   };
 }
