@@ -356,3 +356,37 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
   .tracker .over-strip { gap: 4px; }
   .tracker .over-strip span { width: 29px; height: 29px; }
 }
+
+.scoreboard .catch-up-button {
+  margin: 0;
+  padding: 8px 12px;
+  background: #ffffff18;
+  color: white;
+  border: 1px solid #b9d1ff66;
+}
+.scoreboard .catch-up-button:hover { background: #ffffff2b; }
+.catch-up {
+  width: min(94vw, 550px);
+  max-height: 85dvh;
+  margin: auto;
+  padding: 18px;
+  border-radius: 18px;
+  background: white;
+  color: var(--ink);
+}
+.catch-up::backdrop { background: #101b3299; }
+.catch-up header { min-height: 0; }
+.catch-up button { margin: 0; background: #e7edff; color: var(--accent); }
+.catch-up p { color: var(--muted); margin: 6px 0; }
+.catch-up ol { max-height: 55dvh; overflow-y: auto; }
+.catch-up li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  font-size: .86rem;
+}
+.catch-up .ball { width: 32px; height: 32px; }
+.catch-up .actions { justify-content: space-between; margin-top: 12px; }

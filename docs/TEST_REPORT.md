@@ -342,3 +342,6 @@ The focused replay checks passed 10/10. The full browser suite passed 52/52 via 
 The production profile recovered 25369–25370 after refresh and 25371–25372 after a Chromium restart. Both recovered counts matched ordered WebSocket frames. Readiness passed. Push CI passed. PR CI initially timed out on the mobile wicket alerts test and was rerun.
 
 The PR rerun 52101275757 passed on 5b3d09f. A second live profile restored 25428 in emulated standalone mode, recovered 25429–25431 in order and hid the install control.
+
+### 2026-12-27 · Match catch-up
+Before the change the live socket replayed 25827–25829, then delivered 25830 after sync. The feed displayed newest first. The focused browser checks passed 14/14 and the full suite passed 58/58, including tab visibility and a 251-delivery replay. Lint, build and diff checks passed. No physical device was tested.

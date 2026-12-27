@@ -187,3 +187,6 @@ Save the cursor after React commits the feed. First visits use the snapshot. Rec
 
 ### 2026-12-27 · Replay deployment
 Replaced only the web image and saved the previous one as krikbuzz-rollback-web:before-5b3d09f.
+
+### 2026-12-27 · Match catch-up
+Pause the socket when the tab is hidden and reconnect when visible. Use a tab cursor on refresh and a shared cursor on browser reopening. Keep the most recent recovery range and page through 50 deliveries at a time, fetching older ones from the public history endpoint.

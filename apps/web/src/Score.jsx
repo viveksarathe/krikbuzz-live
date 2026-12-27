@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { request } from './api.js';
 
@@ -12,7 +12,7 @@ function TeamBadge({ team }) {
   return team?.shortName ? <span className="team-badge" aria-hidden="true">{team.shortName}</span> : null;
 }
 
-export function Scoreboard({ match, connection, recovered, session, refresh, balls = [] }) {
+export function Scoreboard({ match, connection, recovered, recovery, commentary, session, refresh, balls = [] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const team = id => match.teams.find(t => t.id === id)?.name;
@@ -38,6 +38,8 @@ export function Scoreboard({ match, connection, recovered, session, refresh, bal
       {recovered > 0 && <span className="match-format">
         Recovered {recovered} {recovered === 1 ? 'delivery' : 'deliveries'}
       </span>}
+      {recovery && <MatchCatchUp key={recovery.through} id={match.id} range={recovery}
+        balls={balls} commentary={commentary} />}
       {match.id === 'demo' && <span className="match-format">Demo match</span>}
     </div>
     <h2 className="match-title" aria-label={matchup}>
@@ -70,6 +72,72 @@ export function Scoreboard({ match, connection, recovered, session, refresh, bal
     {session?.user.role === 'admin' && <button disabled={busy} onClick={simulate}>Simulate ball</button>}
     {error && <p role="alert">{error}</p>}
   </section>;
+}
+
+function MatchCatchUp({ id, range, balls, commentary }) {
+  const dialog = useRef(null);
+  const [page, setPage] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const size = 50;
+  const count = range.through - range.since;
+
+  async function showPage(since) {
+    const until = Math.min(since + size, range.through);
+    setPending(true);
+    setError('');
+    try {
+      let deliveries = balls.filter(ball => ball.seq > since && ball.seq <= until).reverse();
+      if (deliveries.length !== until - since) {
+        const path = '/api/matches/' + encodeURIComponent(id) + '/balls?since=' + since + '&until=' + until;
+        deliveries = (await request(path)).balls;
+      }
+      if (deliveries.length !== until - since ||
+          deliveries.some((ball, index) => ball.matchId !== id || ball.seq !== since + index + 1)) {
+        throw new Error('Incomplete history');
+      }
+      setPage({ since, until, deliveries });
+    } catch {
+      setError('Could not load these deliveries. Please try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function open() {
+    dialog.current.showModal();
+    showPage(range.since);
+  }
+
+  return <>
+    <button className="catch-up-button icon-control" onClick={open}>
+      <Icon name="history" />Match catch-up
+    </button>
+    <dialog ref={dialog} className="catch-up" aria-labelledby="catch-up-title">
+      <header>
+        <h2 id="catch-up-title">Match catch-up</h2>
+        <button onClick={() => dialog.current.close()}>Close</button>
+      </header>
+      <p>{count} missed {count === 1 ? 'delivery' : 'deliveries'} · #{range.since + 1}–#{range.through}</p>
+      {error && <p role="alert">{error}</p>}
+      {pending && <p role="status">Loading deliveries…</p>}
+      {page && <ol aria-label="Missed deliveries, oldest first">
+        {page.deliveries.map(ball => <li key={ball.seq}>
+          <span className="ball" data-kind={ballKind(ball)}>{outcome(ball)}</span>
+          <div>
+            <strong>#{ball.seq} · Innings {ball.innings} · {ball.score.overs}</strong>
+            <p>{commentary[ball.seq]?.text ?? ball.commentary?.text ??
+              (ball.isWicket ? 'Wicket' : ball.totalRuns + (ball.totalRuns === 1 ? ' run' : ' runs'))}</p>
+          </div>
+          <strong>{ball.score.runs}/{ball.score.wickets}</strong>
+        </li>)}
+      </ol>}
+      {page && count > size && <div className="actions">
+        <button disabled={pending || page.since === range.since} onClick={() => showPage(page.since - size)}>Previous</button>
+        <button disabled={pending || page.until === range.through} onClick={() => showPage(page.until)}>Next</button>
+      </div>}
+    </dialog>
+  </>;
 }
 
 function outcome(ball) {

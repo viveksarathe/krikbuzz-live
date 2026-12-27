@@ -134,3 +134,6 @@ Added persistent per-match WebSocket replay across reloads and browser reopening
 
 ### 2026-12-27 · Replay deployment
 Deployed web 5b3d09f to EC2. PR #29 contains the replay fix.
+
+### 2026-12-27 · Match catch-up
+Added Match catch-up for the most recent replay in the scoreboard. The dialog keeps the missed range available after refresh.

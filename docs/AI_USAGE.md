@@ -129,3 +129,6 @@ Codex implemented replay and browser tests. Replay uses stored deliveries withou
 
 ### 2026-12-27 · Replay deployment
 The replay smoke check read public delivery frames without asking the model a question.
+
+### 2026-12-27 · Match catch-up
+Codex implemented the replay UI and browser checks. The catch-up view uses recorded commentary and score data without model requests.

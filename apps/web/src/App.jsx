@@ -48,7 +48,8 @@ function MatchCentre({ id, session, signIn }) {
     : <p role="status">Loading match…</p>;
 
   return <>
-    <Scoreboard match={match} connection={connection} recovered={data.recovered} session={session} refresh={refresh} balls={data.balls} />
+    <Scoreboard match={match} connection={connection} recovered={data.recovered} recovery={data.recovery}
+      commentary={data.commentary} session={session} refresh={refresh} balls={data.balls} />
     {error && <div className="notice" role="alert">{error.message} <button onClick={data.retry}>Retry</button></div>}
     <nav aria-label="Match sections">
       {Object.entries(views).map(([name, icon]) => <button key={name} aria-pressed={view === name}

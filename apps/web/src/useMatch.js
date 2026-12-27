@@ -14,8 +14,16 @@ function savedCursor(id, latest) {
     const raw = localStorage.getItem(cursorKey(id));
     if (raw === null) return latest;
     const value = Number(raw);
-    if (String(value) === raw && Number.isSafeInteger(value) && value >= 0 && value <= latest) return value;
+    if (String(value) === raw && Number.isSafeInteger(value) && value >= 0 && value <= latest) {
+      // A second tab may have advanced the shared cursor while this tab was away.
+      const tab = sessionStorage.getItem(cursorKey(id));
+      const own = Number(tab);
+      return tab !== null && String(own) === tab && Number.isSafeInteger(own) && own >= 0 && own <= value
+        ? own : value;
+    }
     localStorage.removeItem(cursorKey(id));
+    sessionStorage.removeItem(cursorKey(id));
+    localStorage.removeItem(recoveryKey(id));
   } catch {
     // Storage may be blocked in a private browser.
   }
@@ -25,6 +33,7 @@ function savedCursor(id, latest) {
 function saveCursor(id, cursor) {
   try {
     const key = cursorKey(id);
+    sessionStorage.setItem(key, String(cursor));
     const raw = localStorage.getItem(key);
     const previous = Number(raw);
     if (raw === null || !Number.isSafeInteger(previous) || previous < cursor) {
@@ -33,6 +42,23 @@ function saveCursor(id, cursor) {
   } catch {
     // Reconnects within this page still use the in-memory cursor.
   }
+}
+
+function recoveryKey(id) {
+  return 'krikbuzz:recovery:v1:' + id;
+}
+
+function lastRecovery(id, cursor) {
+  try {
+    const range = JSON.parse(localStorage.getItem(recoveryKey(id)));
+    if (Number.isSafeInteger(range?.since) && range.since >= 0 &&
+        Number.isSafeInteger(range.through) && range.through > range.since && range.through <= cursor) {
+      return range;
+    }
+  } catch {
+    // A missing or corrupt range does not affect replay.
+  }
+  return null;
 }
 
 export function acceptBall(state, ball) {
@@ -122,6 +148,14 @@ function useStream(id, enabled, cache, refresh) {
     // can safely replay those deliveries again on the next visit.
     if (feed.connection === 'Live' || feed.latest) saveCursor(feed.id, feed.cursor);
   }, [feed.id, feed.cursor, feed.connection, feed.latest]);
+  useLayoutEffect(() => {
+    if (!feed.recovery) return;
+    try {
+      localStorage.setItem(recoveryKey(feed.id), JSON.stringify(feed.recovery));
+    } catch {
+      // The current recovery remains available in memory.
+    }
+  }, [feed.id, feed.recovery]);
   const load = useCallback(async (until, sync = false) => {
     const signal = active.current?.signal;
     if (!signal || signal.aborted) return;
@@ -148,7 +182,7 @@ function useStream(id, enabled, cache, refresh) {
     let cycleId = snapshot.cycleId;
     const update = fn => setFeed(state => state.id === id ? fn(state) : state);
     const connection = value => update(state => ({ ...state, connection: value }));
-    setFeed({ ...emptyFeed(id), cursor, connection: cursor < snapshot.lastSeq ? 'Catching up' : 'Connecting' });
+    setFeed({ ...emptyFeed(id), cursor, recovery: lastRecovery(id, cursor), connection: cursor < snapshot.lastSeq ? 'Catching up' : 'Connecting' });
 
     function retry() {
       if (controller.signal.aborted) return;
@@ -159,6 +193,7 @@ function useStream(id, enabled, cache, refresh) {
 
     function connect() {
       clearTimeout(timer);
+      if (document.hidden) return;
       if (!navigator.onLine) {
         connection('Offline');
         return;
@@ -201,7 +236,11 @@ function useStream(id, enabled, cache, refresh) {
             refresh('/scorecard');
           }
         } else if (event.type === 'error' && event.code === 'FUTURE_CURSOR') {
-          try { localStorage.removeItem(cursorKey(id)); } catch { /* Storage is optional. */ }
+          try {
+            localStorage.removeItem(cursorKey(id));
+            sessionStorage.removeItem(cursorKey(id));
+            localStorage.removeItem(recoveryKey(id));
+          } catch { /* Storage is optional. */ }
           cursor = 0;
           recovered = 0;
           update(() => ({ ...emptyFeed(id), connection: 'Reconnecting' }));
@@ -212,7 +251,8 @@ function useStream(id, enabled, cache, refresh) {
           attempts = 0;
           syncing = false;
           const count = recovered;
-          update(state => ({ ...state, connection: 'Live', recovered: count }));
+          const range = count ? { since: cursor - count, through: cursor } : null;
+          update(state => ({ ...state, connection: 'Live', recovered: count, recovery: range ?? state.recovery }));
           refresh();
           load(cursor, true);
         } else if (event.type === 'commentary') {
@@ -237,12 +277,22 @@ function useStream(id, enabled, cache, refresh) {
     function online() {
       if (!socket || socket.readyState === WebSocket.CLOSED) connect();
     }
+    function visibilityChanged() {
+      if (document.hidden) {
+        clearTimeout(timer);
+        socket?.close();
+      } else {
+        online();
+      }
+    }
+    document.addEventListener('visibilitychange', visibilityChanged);
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     connect();
     return () => {
       controller.abort();
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', visibilityChanged);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       socket?.close();
@@ -278,7 +328,7 @@ export function useMatch(id, session, view) {
   const chat = useResource(id, '/chat', enabled);
   const current = query => query.data?.cycleId === match?.cycleId ? query.data : null;
   return {
-    match, recovered: feed.recovered, balls: feed.balls, commentary: feed.commentary, connection: feed.connection,
+    match, recovery: feed.recovery, recovered: feed.recovered, balls: feed.balls, commentary: feed.commentary, connection: feed.connection,
     card: current(card), leaderboard: current(leaderboard)?.leaderboard ?? [],
     summaries: summaries.data?.summaries ?? [], summariesError: summaries.error,
     summariesLoading: summaries.isLoading,

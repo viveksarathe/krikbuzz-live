@@ -556,6 +556,14 @@ test('refresh resumes from the committed cursor and counts only ordered replay',
   await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
   await expect(page.locator('.feed li .seq')).toHaveText(['#5', '#4', '#3', '#2', '#1']);
   await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('5');
+  const live = { ...next, seq: 6, deliveryInOver: 3 };
+  balls.push(live);
+  sockets.at(-1).send(JSON.stringify(live));
+  await expect(page.locator('.feed li .seq').first()).toHaveText('#6');
+  await button(page, 'Match catch-up').click();
+  const dialog = page.getByRole('dialog', { name: 'Match catch-up' });
+  await expect(dialog.locator('li strong:first-child')).toHaveText([/#4 /, /#5 /]);
+  await button(page, 'Close').click();
 });
 
 test('reopening a browser profile in standalone mode restores the previous match cursor', async ({ browser }) => {
@@ -572,6 +580,10 @@ test('reopening a browser profile in standalone mode restores the previous match
     expect(cursors[0]).toBe(3);
     await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
     await expect(page.locator('.feed li .seq')).toHaveText(['#5', '#4', '#3', '#2', '#1']);
+    await page.reload();
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    await button(page, 'Match catch-up').click();
+    await expect(page.getByRole('dialog').locator('li')).toHaveCount(2);
   } finally {
     await reopened.close();
   }
@@ -600,4 +612,51 @@ test('a replay gap reconnects at the last processed ball without counting duplic
   await expect.poll(() => cursors.at(-1)).toBe(4);
   await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
   await expect(page.locator('.feed li .seq')).toHaveText(['#6', '#5', '#4', '#3', '#2', '#1']);
+});
+
+test('match catch-up pages the missed range beyond the visible feed', async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.localStorage.setItem('krikbuzz:cursor:v1:demo', '3');
+  });
+  const backlog = Array.from({ length: 251 }, (_, i) => ({
+    ...delivery(i + 4, 6), deliveryInOver: i % 6 + 1,
+    over: Math.floor(i / 6) % 20 + 1, cycleId: 'cycle-' + Math.floor(i / 120),
+  }));
+  await watch(page, 'fan', false, backlog);
+  await expect(page.getByText('Recovered 251 deliveries')).toBeVisible();
+  await button(page, 'Match catch-up').click();
+  const rows = page.getByRole('dialog').locator('li');
+  await expect(rows).toHaveCount(50);
+  await expect(rows.first()).toContainText('#4 ');
+  await expect(rows.last()).toContainText('#53 ');
+  await button(page, 'Next').click();
+  await expect(rows.first()).toContainText('#54 ');
+  await button(page, 'Previous').click();
+  await expect(rows.first()).toContainText('#4 ');
+});
+
+test('a returning tab replays from its own cursor even when another tab advanced the shared one', async ({ page }) => {
+  const { balls, cursors } = await watch(page);
+  balls.push(delivery(4, 6), delivery(5, 6));
+  await page.evaluate(() => globalThis.localStorage.setItem('krikbuzz:cursor:v1:demo', '5'));
+  await page.reload();
+  await expect(page.getByText('Recovered 2 deliveries')).toBeVisible();
+  expect(cursors.at(-1)).toBe(3);
+});
+
+test('returning to a hidden tab catches up before the next live delivery', async ({ page }) => {
+  const { balls, cursors } = await watch(page);
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: true });
+    globalThis.document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('Reconnecting', { exact: true })).toBeVisible();
+  balls.push(delivery(4, 8), delivery(5, 10));
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: false });
+    globalThis.document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('Recovered 2 deliveries')).toBeVisible();
+  expect(cursors).toEqual([3, 3]);
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
 });
