@@ -157,3 +157,12 @@ Ask ranking follow-up: best or worst without a metric now requests clarification
 
 ### 2026-12-27 · Ask scope
 A recent window means completed overs in the selected innings, including extras. Report partial availability. Compute rates over all selected legal balls. Player leaders default to the current match, team totals to the current innings unless the match is requested. Ask for a metric for subjective rankings. Validate explicit constraints after planning, without a repair call. Some unusual phrasings can still be misunderstood or refused.
+
+### 2026-12-27 · Production Ask release
+Recreated only API and web with Compose --no-deps to keep the simulator running. Saved both prior images under krikbuzz-rollback-{api,web}:before-de9f33f.
+
+### 2026-12-27 · Fan session persistence
+The production API used the one-hour default. New fan sessions default to 24 hours with FAN_JWT_TTL override. Admins keep tab storage and a one-hour default. A valid old fan session migrates on load. Persistent browser storage increases token exposure on shared devices and to same-origin scripts.
+
+### 2026-12-27 · Reopening a tab
+Verify identity in the account element because the mobile layout hides the name.

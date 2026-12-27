@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { verifyToken } from '../../apps/api/src/modules/auth/tokens.js';
 import { createApp } from '../../apps/api/src/app.js';
 import { createTestSchema } from './helpers/postgres.js';
 
-const authConfig = { secret: randomBytes(32), ttl: '1h' };
+const authConfig = { secret: randomBytes(32), ttl: '1h', fanTtl: '24h' };
 const credentials = { email: 'fan@example.test', password: 'é'.repeat(36), name: 'Example Fan' };
 let database;
 let app;
@@ -33,6 +34,10 @@ it('persists a normalized fan and returns only the public user projection at sig
   const login = await request(app).post('/api/auth/login').send({ email: ' FAN@example.test ', password: credentials.password });
   expect(login.status).toBe(200);
   expect(login.body).toEqual({ token: expect.any(String), user: view });
+  for (const response of [signup, login]) {
+    const { exp, iat } = verifyToken(response.body.token, authConfig);
+    expect(exp - iat).toBe(86400);
+  }
 });
 
 it('allows exactly one concurrent signup per normalized email', async () => {

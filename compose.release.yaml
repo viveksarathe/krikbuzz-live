@@ -70,6 +70,7 @@ services:
       <<: *worker-env
       API_HOST: 0.0.0.0
       APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN to the browser origin}
+      FAN_JWT_TTL: ${FAN_JWT_TTL:-${JWT_TTL:-24h}}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       PUSH_VAPID_PUBLIC_KEY: ${PUSH_VAPID_PUBLIC_KEY:-}
       AI_MODE: ${AI_MODE:-disabled}

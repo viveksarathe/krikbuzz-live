@@ -310,3 +310,12 @@ Recent overs: all nine Ask integration tests passed. The exact wording "last 3 o
 
 ### 2026-12-27 · Ask update on e8888a1 plus local changes
 Initial sandbox npm test failed 11 loopback contracts (EPERM), passed after granting local ports. Final npm test passed 147/147. npm run test:integration -- tests/integration/ask.test.js passed 10/10 with local PostgreSQL and Redis and a controlled planner. PLAYWRIGHT_BROWSERS_PATH=/private/tmp/krikbuzz-prose-browsers npm run test:e2e -- tests/e2e/match.spec.js --grep 'Ask|answer|voice' passed 12/12 with fixture responses including both viewports. Production build, npm run lint and git diff --check passed. Full integration/browser suites, production and paid provider checks not run for this change.
+
+### 2026-12-27 · Production Ask release
+Production readiness passed. A fresh mobile Chromium fan session checked the last three completed overs at seq 19975 against the public ball API, including every source sequence. Overs 4–6 returned 6, 8 and 11 runs for a total of 25. Editing cleared the old answer and the worst-player question requested a metric. Session refresh and sign-out passed. npm reported three moderate findings during the build. Full suites and live model accuracy were outside this smoke test.
+
+### 2026-12-27 · Fan session persistence
+npm test passed 150 cases. npm run test:integration -- tests/integration/auth.test.js tests/integration/authorization.test.js passed 6 cases with local PostgreSQL, including lifetime checks. Playwright match.spec.js with grep session|signs out passed 4 mobile and desktop cases. Lint, build and diff checks passed. Full browser and integration suites, live deployment and the original user device were not tested.
+
+### 2026-12-27 · Reopening a tab
+The first mobile check failed because the name is hidden at that width. After checking the account text and visible sign-out control, both Chromium profiles passed the close and reopen test. Vite logged local proxy connection refusals during tab startup before route mocks were registered. No production test ran.

@@ -104,3 +104,12 @@ Added local support for recent-over totals and a structured answer card. The ear
 
 ### 2026-12-27 · Ask calculations and presentation
 Local release worktree on e8888a1. Replaced the separate recent-over tool with a reusable lastOvers filter. Added whole-match totals, player and over queries, chase figures, and explicit checks for conflicting model plans. The answer panel shows breakdowns and hides stale answers while editing. Pending owner review and deployment.
+
+### 2026-12-27 · Production Ask release
+Deployed de9f33f API and web to EC2. The workers remain on e8888a1. Source is local pending publication approval.
+
+### 2026-12-27 · Fan session persistence
+Implemented fan session restoration across tabs and browser restarts locally. Pending owner review and rollout.
+
+### 2026-12-27 · Reopening a tab
+Verified closing the original tab and reopening the site locally. Production still runs de9f33f.

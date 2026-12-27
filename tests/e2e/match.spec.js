@@ -244,7 +244,7 @@ test('voice Ask keeps the typed flow available without browser recognition', asy
   expect(posts).toEqual([{ pathname: '/api/matches/demo/ask', data: { question: 'What is the score?' } }]);
 });
 
-test('restores the session on refresh and clears it when the fan signs out', async ({ page }) => {
+test('restores the session after refresh and closing the original tab', async ({ page, context }) => {
   await watch(page);
   const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.signature';
   await page.route('**/api/auth/login', route => route.fulfill({
@@ -257,10 +257,20 @@ test('restores the session on refresh and clears it when the fan signs out', asy
   await expect(button(page, 'Sign out')).toBeVisible();
   await page.reload();
   await expect(button(page, 'Sign out')).toBeVisible();
-  await button(page, 'Sign out').click();
-  await page.reload();
-  await expect(button(page, 'Sign in')).toBeVisible();
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/krikbuzz-mark.svg');
+  await page.close();
+  const reopened = await context.newPage();
+  await watch(reopened);
+  await expect(button(reopened, 'Sign out')).toBeVisible();
+  await expect(reopened.locator('.account span')).toHaveText('Vivek');
+  const second = await context.newPage();
+  await watch(second);
+  await expect(button(second, 'Sign out')).toBeVisible();
+  await button(reopened, 'Sign out').click();
+  await expect(button(second, 'Sign in')).toBeVisible();
+  await second.close();
+  await reopened.reload();
+  await expect(button(reopened, 'Sign in')).toBeVisible();
+  await expect(reopened.locator('link[rel="icon"]')).toHaveAttribute('href', '/krikbuzz-mark.svg');
 });
 
 test('reconnects from the last applied sequence and replays missed balls', async ({ page }) => {

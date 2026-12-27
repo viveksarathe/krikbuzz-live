@@ -24,12 +24,13 @@ const authSchema = z.object({
     const bytes = Buffer.from(value, 'base64url');
     return bytes.length >= 32 && bytes.toString('base64url') === value;
   }),
+  FAN_JWT_TTL: z.string().regex(/^[1-9][0-9]{0,7}[smhd]$/).optional(),
   JWT_TTL: z.string().regex(/^[1-9][0-9]{0,7}[smhd]$/).default('1h'),
 });
 
 export function readAuthConfig(env = process.env) {
-  const { JWT_SECRET, JWT_TTL } = parseConfig(authSchema, env);
-  return { secret: Buffer.from(JWT_SECRET, 'base64url'), ttl: JWT_TTL };
+  const { JWT_SECRET, JWT_TTL, FAN_JWT_TTL } = parseConfig(authSchema, env);
+  return { secret: Buffer.from(JWT_SECRET, 'base64url'), ttl: JWT_TTL, fanTtl: FAN_JWT_TTL ?? env.JWT_TTL ?? '24h' };
 }
 
 function parseConfig(configSchema, env) {

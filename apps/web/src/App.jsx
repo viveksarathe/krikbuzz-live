@@ -5,7 +5,7 @@ import { useMatch } from './useMatch.js';
 import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
 import { loadScorecard, saveScorecard } from './offline.js';
-import { loadSession, storeSession } from './session.js';
+import { loadSession, storeSession, sessionKey } from './session.js';
 import { Icon } from './Icon.jsx';
 import { WicketAlerts } from './WicketAlerts.jsx';
 
@@ -84,9 +84,19 @@ export default function App() {
     function onExpired(event) {
       if (event.detail === session?.token) updateSession(null);
     }
+    function syncSession(event) {
+      if (event && event.key !== sessionKey && event.key !== null) return;
+      if (session?.user.role !== 'admin') setSession(loadSession());
+    }
+    window.addEventListener('storage', syncSession);
+    window.addEventListener('pageshow', syncSession);
     window.addEventListener('krikbuzz:session-expired', onExpired);
-    return () => window.removeEventListener('krikbuzz:session-expired', onExpired);
-  }, [session?.token]);
+    return () => {
+      window.removeEventListener('storage', syncSession);
+      window.removeEventListener('pageshow', syncSession);
+      window.removeEventListener('krikbuzz:session-expired', onExpired);
+    };
+  }, [session?.token, session?.user.role]);
   const [account, setAccount] = useState(false);
   const [selected, setSelected] = useState(null);
   const list = useQuery({ queryKey: ['matches'], enabled: online, queryFn: ({ signal }) => request('/api/matches', { signal }) });

@@ -20,7 +20,7 @@ npm run dev
 Open http://localhost:5173. Express serves http://127.0.0.1:3000/api/health, and Vite proxies /api to Express. /api/ready returns 200 only when configured Postgres and Redis both respond.
 If Docker is unavailable, run `npm run dev` to verify UI/API health. Readiness is expected to be 503 without configured dependencies. Existing local `.env` files may need their loopback URLs aligned with the Compose host ports, PostgreSQL `5433` and Redis `6380`.
 
-The exported JWT secret lasts for the shell session. Use a stable, private `JWT_SECRET` across restarts and API instances when tokens must remain valid. The API requires `DATABASE_URL` and `JWT_SECRET` at startup. `JWT_TTL` defaults to `1h`.
+The exported JWT secret lasts for the shell session. Use a stable, private `JWT_SECRET` across restarts and API instances when tokens must remain valid. The API requires `DATABASE_URL` and `JWT_SECRET` at startup. Admin tokens default to one hour. Fan tokens last 24 hours by default. Set `JWT_TTL` for both roles or override the fan lifetime with `FAN_JWT_TTL`.
 
 ## Authentication API
 

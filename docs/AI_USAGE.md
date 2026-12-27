@@ -99,3 +99,12 @@ Recent-over questions can select the calculation directly without Sarvam. For le
 
 ### 2026-12-27 · Ask planner
 Codex extended the local calculation engine and tests. Sarvam receives roster indexes in place of UUIDs and selects a plan only for unresolved wording. Retained the 384 output token ceiling and existing spending controls. No paid model used during verification. Actual billing and real model intent accuracy remain unmeasured.
+
+### 2026-12-27 · Production Ask release
+Both live Ask smoke questions used local planning and calculation. No provider billing measurement was taken.
+
+### 2026-12-27 · Fan session persistence
+Codex updated session handling and tests. Session restoration uses local browser storage and signed tokens without model calls.
+
+### 2026-12-27 · Reopening a tab
+Codex extended the browser regression test with fixture credentials.

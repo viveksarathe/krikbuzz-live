@@ -24,7 +24,9 @@ describe('authentication configuration', () => {
   it('defaults to a one-hour TTL and rejects an invalid duration', () => {
     const secret = randomBytes(32);
     const env = { JWT_SECRET: secret.toString('base64url') };
-    expect(readAuthConfig(env)).toEqual({ secret, ttl: '1h' });
+    expect(readAuthConfig(env)).toEqual({ secret, ttl: '1h', fanTtl: '24h' });
+    expect(readAuthConfig({ ...env, JWT_TTL: '2h' }).fanTtl).toBe('2h');
+    expect(readAuthConfig({ ...env, FAN_JWT_TTL: '12h' }).fanTtl).toBe('12h');
     expect(() => readAuthConfig({ ...env, JWT_TTL: '0s' })).toThrow('JWT_TTL');
   });
 });
