@@ -108,3 +108,12 @@ Codex updated session handling and tests. Session restoration uses local browser
 
 ### 2026-12-27 · Reopening a tab
 Codex extended the browser regression test with fixture credentials.
+
+### 2026-12-27 · Live fan session release
+The live verification used a local score calculation, with no Sarvam planning call.
+
+### 2026-12-27 · Feed and install controls
+Codex implemented the tracker, install UI and tests. No provider calls are introduced.
+
+### 2026-12-27 · Mobile feed layout
+Codex inspected Chromium previews and adjusted Score.jsx and styles.css.

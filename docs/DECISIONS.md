@@ -166,3 +166,12 @@ The production API used the one-hour default. New fan sessions default to 24 hou
 
 ### 2026-12-27 · Reopening a tab
 Verify identity in the account element because the mobile layout hides the name.
+
+### 2026-12-27 · Live fan session release
+Kept simulator and workers running and tagged previous API and web images with before-d84cba2 for rollback.
+
+### 2026-12-27 · Feed and install controls
+Track the current over independently of feed filters. Extras appear in sequence without consuming a legal slot. Highlights include boundaries and wickets. Overs and Innings show completed summaries in the loaded history. Use a browser install prompt when provided, otherwise display manual instructions.
+
+### 2026-12-27 · Mobile feed layout
+Use one swipeable filter row on phones, align score baselines, and keep Scorecard on one line at 320px.

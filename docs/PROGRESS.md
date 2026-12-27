@@ -113,3 +113,12 @@ Implemented fan session restoration across tabs and browser restarts locally. Pe
 
 ### 2026-12-27 · Reopening a tab
 Verified closing the original tab and reopening the site locally. Production still runs de9f33f.
+
+### 2026-12-27 · Live fan session release
+Deployed d84cba2 API and web to EC2. The commit is local on feat/submission-polish.
+
+### 2026-12-27 · Feed and install controls
+Added live ball tracker, seven feed filters and an install control. Preview at http://127.0.0.1:5192 uses fixture commentary and disables the service worker. Pending review and deployment.
+
+### 2026-12-27 · Mobile feed layout
+Updated the mobile match header, navigation, tracker spacing and feed layout locally.

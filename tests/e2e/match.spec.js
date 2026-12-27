@@ -472,3 +472,51 @@ test('Ask shows a total and breakdown and hides the previous result when editing
   await question.fill('Who took the most wickets?');
   await expect(page.locator('.answer')).toHaveCount(0);
 });
+
+test('tracker counts extras without consuming legal slots and filters preserve the live total', async ({ page }) => {
+  const { play, balls, sockets } = await watch(page);
+  const tracker = page.getByRole('region', { name: 'Ball tracker' });
+  await expect(tracker).toContainText('6 runs · 0 wkts');
+  await expect(tracker.locator('.pending-ball')).toHaveCount(4);
+  await expect(tracker.locator('.over-strip span')).toHaveText(['4', 'Wd', '1', '·', '·', '·', '·']);
+  await button(page, 'Fours').click();
+  await expect(page.locator('.feed li')).toHaveCount(1);
+  await button(page, 'Wickets').click();
+  await expect(page.locator('.feed li')).toHaveCount(0);
+  const wicket = { ...delivery(4, 6), isWicket: true, batRuns: 0, totalRuns: 0,
+    score: { ...delivery(4, 6).score, wickets: 1 } };
+  balls.push(wicket);
+  sockets.at(-1).send(JSON.stringify(wicket));
+  await expect(tracker).toContainText('6 runs · 1 wkt');
+  await expect(tracker.locator('.pending-ball')).toHaveCount(3);
+  await expect(page.locator('.feed li')).toHaveCount(1);
+  await button(page, 'Highlights').click();
+  await expect(page.locator('.feed li')).toHaveCount(2);
+  await button(page, 'Sixes').click();
+  await expect(page.locator('.feed li')).toHaveCount(0);
+  await button(page, 'Overs').click();
+  for (let i = 0; i < 3; i++) play(1);
+  await expect(tracker).toContainText('Over 2');
+  await expect(tracker.locator('.pending-ball')).toHaveCount(6);
+  await expect(page.locator('.over-block')).toContainText('9 runs in over');
+  await expect(page.locator('.feed li')).toHaveCount(0);
+  await button(page, 'Innings').click();
+  await expect(page.locator('.over-block')).toHaveCount(0);
+  await button(page, 'All').click();
+  await expect(page.locator('.feed li')).toHaveCount(7);
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
+});
+
+test('install uses a browser prompt when available and offers a manual guide otherwise', async ({ page }) => {
+  await watch(page);
+  await button(page, 'Install app').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await button(page, 'Close').click();
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    event.prompt = async () => ({ outcome: 'accepted' });
+    globalThis.dispatchEvent(event);
+  });
+  await button(page, 'Install app').click();
+  await expect(button(page, 'Install app')).toHaveCount(0);
+});

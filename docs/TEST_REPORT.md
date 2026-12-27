@@ -319,3 +319,12 @@ npm test passed 150 cases. npm run test:integration -- tests/integration/auth.te
 
 ### 2026-12-27 · Reopening a tab
 The first mobile check failed because the name is hidden at that width. After checking the account text and visible sign-out control, both Chromium profiles passed the close and reopen test. Vite logged local proxy connection refusals during tab startup before route mocks were registered. No production test ran.
+
+### 2026-12-27 · Live fan session release
+Readiness and mobile Chromium smoke passed. A new test fan had a signed token lifetime of 86400 seconds. Refresh, closing and reopening the tab, browser restart, authenticated Ask and cross-tab sign-out passed. npm reported three moderate vulnerabilities. No full suite rerun or 24-hour elapsed test.
+
+### 2026-12-27 · Feed and install controls
+The first lint run flagged three browser globals in the new tests. Corrected them and reran lint, build and git diff --check successfully. npm run test:e2e passed all 44 cases with local PostgreSQL, Redis and Chromium, including offline scorecard. Local preview had no horizontal overflow at 320, 390 and 1440 px. The install prompt was simulated. Actual OS installation, production and unit and integration suites were not tested for this change.
+
+### 2026-12-27 · Mobile feed layout
+npm run test:e2e passed 44/44 including the build. Lint and diff checks passed. Chromium at 320, 390 and 1440px showed no page overflow. Unit and integration suites were not rerun for the layout edits.

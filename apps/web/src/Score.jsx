@@ -48,8 +48,8 @@ export function Scoreboard({ match, connection, session, refresh, balls = [] }) 
             const total = batting ? score : match.innings === 2 ? firstInnings : null;
             return <div key={item.id} className="batting-card" data-batting={batting}>
               <TeamBadge team={item} />
+              <span className="team-card-name">{item.name}</span>
               <div className="team-card-copy">
-                <span className="team-card-name">{item.name}</span>
                 {total ? <div className="score"><strong>{total.runs}/{total.wickets}</strong> <span>{total.overs} overs</span></div>
                   : <span className="team-card-status">{match.innings === 1 ? 'Yet to bat' : 'Batted first'}</span>}
               </div>
@@ -93,31 +93,85 @@ function overGroups(balls) {
   return groups;
 }
 
-export function Feed({ data: { balls, commentary, card, loadOlder, hasOlder } }) {
+const filters = {
+  All: () => true,
+  Highlights: ball => ball.isWicket || Boolean(ball.boundary),
+  Wickets: ball => ball.isWicket,
+  Fours: ball => ball.boundary === 4,
+  Sixes: ball => ball.boundary === 6,
+  Overs: ball => ball.overCompleted,
+  Innings: ball => ball.inningsCompleted,
+};
+
+function OverStrip({ deliveries, remaining = 0 }) {
+  return <div className="over-strip" aria-label="Over outcomes, oldest first">
+    {[...deliveries].reverse().map(ball => {
+      const label = ball.isWicket ? 'Wicket' : ball.extraType === 'wide' ? 'Wide'
+        : ball.extraType === 'no_ball' ? 'No-ball' : ball.totalRuns + ' runs';
+      return <span key={ball.seq} data-kind={ballKind(ball)} aria-label={label}>{outcome(ball)}</span>;
+    })}
+    {Array.from({ length: remaining }, (_, i) => <span key={i} className="pending-ball" aria-hidden="true">·</span>)}
+  </div>;
+}
+
+function BallTracker({ match, balls }) {
+  if (!match.score) return null;
+  const current = balls.filter(ball => ball.cycleId === match.cycleId && ball.innings === match.innings);
+  const last = current[0];
+  const finished = match.status === 'finished' || last?.inningsCompleted;
+  const over = finished && last ? last.over : Math.min(20, Math.floor(match.score.legalBalls / 6) + 1);
+  const deliveries = current.filter(ball => ball.over === over);
+  const runs = deliveries.reduce((sum, ball) => sum + ball.totalRuns, 0);
+  const wickets = deliveries.filter(ball => ball.isWicket).length;
+  const remaining = finished ? 0 : 6 - deliveries.filter(ball => ball.isLegal).length;
+  const missingHistory = match.lastSeq > 0 && balls[0]?.seq !== match.lastSeq;
+  const loading = missingHistory || (deliveries.length > 0 && deliveries.at(-1).deliveryInOver !== 1);
+  return <section className="tracker" aria-label="Ball tracker">
+    <div className="tracker-copy">
+      <h2>Ball tracker</h2>
+      <strong>Over {over}</strong>
+      <span>{loading ? 'Loading…' : `${runs} ${runs === 1 ? 'run' : 'runs'} · ${wickets} ${wickets === 1 ? 'wkt' : 'wkts'}`}</span>
+    </div>
+    {!loading && <OverStrip deliveries={deliveries} remaining={remaining} />}
+  </section>;
+}
+
+export function Feed({ data: { match, balls, commentary, card, loadOlder, hasOlder } }) {
+  const [filter, setFilter] = useState('All');
   const names = new Map(card?.innings.flatMap(i => i.players.map(p => [p.id, p.name])));
+  const summaries = filter === 'Overs' || filter === 'Innings';
+  const groups = overGroups(balls).filter(group => group.deliveries.some(filters[filter]));
   return <>
+    <BallTracker match={match} balls={balls} />
     <h2 className="cricket-heading icon-heading"><Icon name="feed" />Ball by ball</h2>
+    <div className="feed-filters" role="group" aria-label="Filter deliveries">
+      {Object.keys(filters).map(name => <button key={name} aria-pressed={filter === name}
+        onClick={event => {
+          setFilter(name);
+          event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }}>{name}</button>)}
+    </div>
     {!balls.length && <p>No deliveries yet.</p>}
-    {overGroups(balls).map(({ key, deliveries }) => {
+    {balls.length > 0 && !groups.length && <p>No {filter.toLowerCase()} in the loaded deliveries.</p>}
+    {groups.map(({ key, deliveries }) => {
       const latest = deliveries[0];
       const complete = latest.overCompleted && deliveries.at(-1).deliveryInOver === 1;
       return <section className="over-block" key={key} aria-label={'Innings ' + latest.innings + ', over ' + latest.over}>
         <div className="over-header">
-          <div><h3>Over {latest.over}</h3><small>Innings {latest.innings}</small></div>
+          <div><h3>{filter === 'Innings' ? 'Innings ' + latest.innings : 'Over ' + latest.over}</h3>
+            <small>{filter === 'Innings' ? latest.score.overs + ' overs' : 'Innings ' + latest.innings}</small></div>
           <div className="over-score"><strong>{latest.score.runs}/{latest.score.wickets}</strong>
-            {complete && <small>{deliveries.reduce((runs, ball) => runs + ball.totalRuns, 0)} runs in over</small>}
+            {complete && filter !== 'Innings' && <small>{deliveries.reduce((runs, ball) => runs + ball.totalRuns, 0)} runs in over</small>}
           </div>
         </div>
-        {complete && <div className="over-strip" aria-label="Over outcomes, oldest first">
-          {[...deliveries].reverse().map(ball => <span key={ball.seq} data-kind={ballKind(ball)}>{outcome(ball)}</span>)}
-        </div>}
-        <ol className="feed">{deliveries.map(ball => {
+        {complete && filter !== 'Innings' && <OverStrip deliveries={deliveries} />}
+        {!summaries && <ol className="feed">{deliveries.filter(filters[filter]).map(ball => {
           const line = commentary[ball.seq];
           const kind = ballKind(ball);
           return <li key={ball.seq} data-kind={kind}>
             <div className="delivery-marker">
               <span className="ball" data-kind={kind}>{outcome(ball)}</span>
-              <small>{ball.score.overs} · #{ball.seq}</small>
+              <small>{ball.score.overs}<span className="divider"> · </span><span className="seq">#{ball.seq}</span></small>
             </div>
             <div className="delivery-copy">
               <div className="delivery"><strong>{names.get(ball.bowlerId) ?? 'Bowler'} to {names.get(ball.batterId) ?? 'batter'}</strong></div>
@@ -127,7 +181,7 @@ export function Feed({ data: { balls, commentary, card, loadOlder, hasOlder } })
               </small>
             </div>
           </li>;
-        })}</ol>
+        })}</ol>}
       </section>;
     })}
     {hasOlder && <button onClick={loadOlder}>Older deliveries</button>}

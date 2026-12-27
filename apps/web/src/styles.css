@@ -178,7 +178,13 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 .icon-control, .icon-heading, nav button { display: inline-flex; align-items: center; justify-content: center; gap: .5em; }
 .icon-heading { justify-content: flex-start; }
 .icon-heading .ui-icon { color: var(--accent); }
-.batting-card { display: flex; align-items: center; gap: 12px; }
+.batting-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 12px;
+}
+.batting-card > :is(.team-crest, .team-badge) { grid-row: span 2; align-self: center; }
 .scoreline .team-badge { flex: 0 0 auto; padding: 9px; border-radius: 9px; background: #304782; font-weight: 750; }
 @media (max-width: 480px) {
   nav button { gap: 3px; flex-direction: column; }
@@ -216,17 +222,21 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
   .matchup-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .matchup-cards .batting-card {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: center;
     gap: 7px;
     padding: 10px;
     border-radius: 13px;
   }
-  .matchup-cards .team-crest { width: 39px; padding: 3px; border-radius: 9px; }
-  .scoreline .team-card-name { display: block; min-height: 2.7em; font-size: .78rem; line-height: 1.3; }
-  .matchup-cards .score { flex-wrap: nowrap; gap: 4px; }
+  .batting-card > :is(.team-crest, .team-badge) { grid-row: auto; }
+  .team-card-copy { grid-column: 1 / -1; align-self: baseline; }
+  .matchup-cards .team-crest { width: 34px; padding: 3px; border-radius: 9px; }
+  .scoreline .team-card-name { display: block; font-size: .75rem; line-height: 1.3; }
+  .matchup-cards .score { gap: 4px; margin: 0; }
   .matchup-cards .score strong { font-size: clamp(1.2rem, 5vw, 1.55rem); }
   .matchup-cards .score span, .team-card-status { font-size: .72rem; }
+  .scoreline dl:has(> :only-child) div { display: flex; align-items: baseline; gap: 8px; }
   .scoreline dl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
   .scoreline dl div + div { border-left: 1px solid #b9d1ff38; padding-left: 9px; }
   nav[aria-label="Match sections"] {
@@ -239,7 +249,8 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
     padding-top: 4px;
     padding-bottom: 4px;
   }
-  nav button { min-width: 0; padding: 6px 2px; font-size: .78rem; }
+  nav button { min-width: 0; padding: 6px 1px; font-size: .78rem; white-space: nowrap; }
+  nav button:nth-child(2) { flex-grow: 1.35; }
   nav button .ui-icon { font-size: .88rem; }
   .columns, .match-sidebar { gap: 12px; }
   .panel { border-radius: 16px; padding: 12px; }
@@ -247,6 +258,9 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
   .over-header, .innings-header { padding: 8px 10px; }
   .feed li { padding: 10px 8px; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
   .feed .ball { width: 31px; height: 31px; }
+  .delivery-marker small { text-align: center; line-height: 1.3; }
+  .delivery-marker .seq { display: block; }
+  .delivery-marker .divider { display: none; }
   .delivery-copy p { font-size: .88rem; line-height: 1.45; }
 }
 
@@ -255,3 +269,90 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 .answer-breakdown div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-top: 1px solid var(--edge); }
 .answer-breakdown dt { color: var(--muted); }
 .answer-breakdown dd { color: var(--ink); font-size: .9rem; }
+
+.header-actions, .tracker, .tracker-copy, .feed-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-actions { flex-shrink: 0; }
+.site-header .install-button { background: #344f85; border-color: #5976ac; }
+.install-guide {
+  background: white;
+  color: var(--ink);
+  padding: 24px;
+  border-radius: 18px;
+  margin: auto;
+  width: min(420px, 92vw);
+}
+.install-guide::backdrop { background: #101b3299; }
+.install-guide p { margin: 16px 0; color: var(--muted); }
+.tracker {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.tracker-copy { flex-wrap: wrap; font-size: .91rem; }
+.tracker-copy h2 { margin-right: 6px; }
+.tracker-copy span { color: var(--muted); }
+.tracker .over-strip { background: transparent; padding: 0; }
+.tracker .over-strip span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: .94rem;
+}
+.tracker .over-strip .pending-ball {
+  border: 1.5px dashed #a6a0c5;
+  color: #71678f;
+  background: #f7f6fc;
+}
+.feed-filters { flex-wrap: wrap; margin: 14px 0; gap: 6px; }
+.feed-filters button {
+  border-radius: 24px;
+  border: 1px solid #ded5f9;
+  background: #f7f5ff;
+  color: #503594;
+  padding: 8px 13px;
+  font-size: .86rem;
+  font-weight: 550;
+}
+.feed-filters button:hover { background: #ece6ff; }
+.feed-filters button[aria-pressed=true] { background: #5636ab; color: white; border-color: #5636ab; }
+@media (max-width: 600px) {
+  .header-actions { gap: 5px; }
+  .site-header button { padding: 8px 10px; }
+  .install-button span { display: none; }
+  .site-header .install-button { width: 44px; }
+  .tracker { gap: 10px; margin-bottom: 0; padding-bottom: 10px; }
+  .tracker-copy { width: 100%; }
+  .tracker-copy h2 { margin-right: auto; }
+  .tracker + .cricket-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .feed-filters { flex-wrap: nowrap; overflow-x: auto; padding: 6px 0; margin: 2px 0; scrollbar-width: thin; }
+  .feed-filters button { flex: none; }
+  .feed-filters button:focus-visible { outline-offset: -3px; }
+  .feed-filters + .over-block { margin-top: 2px; }
+  .tracker-copy { gap: 6px; font-size: .81rem; }
+  .tracker-copy h2 { font-size: 1.02rem; }
+  .tracker .over-strip span { width: 33px; height: 33px; }
+  .feed-filters button { padding: 6px 10px; font-size: .8rem; }
+}
+@media (max-width: 370px) {
+  .site-header h1 { font-size: .95rem; }
+  .site-header .brand-mark { width: 28px; height: 28px; }
+  .site-header { gap: 4px; }
+}
+
+@media (max-width: 370px) {
+  .matchup-cards .batting-card { padding: 8px; gap: 5px; }
+  .matchup-cards .team-crest { width: 27px; }
+  .scoreline .team-card-name { font-size: .69rem; }
+  .scoreline .team-badge { padding: 3px; font-size: .68rem; }
+  nav button { font-size: .72rem; }
+  .tracker .over-strip { gap: 4px; }
+  .tracker .over-strip span { width: 29px; height: 29px; }
+}

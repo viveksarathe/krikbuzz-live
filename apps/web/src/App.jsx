@@ -6,6 +6,7 @@ import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
 import { loadScorecard, saveScorecard } from './offline.js';
 import { loadSession, storeSession, sessionKey } from './session.js';
+import { InstallApp } from './InstallApp.jsx';
 import { Icon } from './Icon.jsx';
 import { WicketAlerts } from './WicketAlerts.jsx';
 
@@ -109,9 +110,12 @@ export default function App() {
     <a className="skip" href="#match">Skip to match</a>
     <header className="site-header">
       <h1><img className="brand-mark" src="/krikbuzz-mark.svg" alt="" width="38" height="38" /><span>Krikbuzz Live</span></h1>
-      {session ? <div className="account"><span>{session.user.name}</span>
-        <button className="icon-control" onClick={() => updateSession(null)}><Icon name="signOut" />Sign out</button></div>
-        : <button className="icon-control" aria-expanded={account} onClick={() => setAccount(!account)}><Icon name="signIn" />Sign in</button>}
+      <div className="header-actions">
+        <InstallApp />
+        {session ? <div className="account"><span>{session.user.name}</span>
+          <button className="icon-control" onClick={() => updateSession(null)}><Icon name="signOut" />Sign out</button></div>
+          : <button className="icon-control" aria-expanded={account} onClick={() => setAccount(!account)}><Icon name="signIn" />Sign in</button>}
+      </div>
     </header>
     {account && !session && <Account onSuccess={value => { updateSession(value); setAccount(false); }}
       close={() => setAccount(false)} />}
