@@ -168,7 +168,7 @@ test('a guest sees a real committed delivery and its player stats through Vite',
       batRuns: 4, boundary: 4, extraRuns: 0, extraType: 'none',
     }));
     await dispatchBatch(pool, envelope => publisher.publish('krikbuzz:events', JSON.stringify(envelope)));
-    await expect(page.getByText(ball.score.runs + '/0', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Match score' }).getByText(ball.score.runs + '/0', { exact: true })).toBeVisible();
     await expect(page.getByText('Om Stone to Ari Vale')).toBeVisible();
     await expect(page.getByText('Commentary pending')).toBeVisible();
     const facts = [{ ...ball, batter: 'Ari Vale', bowler: 'Om Stone' }];
@@ -177,7 +177,7 @@ test('a guest sees a real committed delivery and its player stats through Vite',
     await saveScoreUpdates(pool, facts);
     await dispatchBatch(pool, envelope => publisher.publish('krikbuzz:events', JSON.stringify(envelope)));
     await expect(page.getByText('Score update', { exact: true })).toBeVisible();
-    await expect(page.getByText(ball.score.runs + '/0', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Match score' }).getByText(ball.score.runs + '/0', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Scorecard' }).click();
     await expect(page.getByRole('row', { name: /Ari Vale/ })).toContainText('4');
   } finally {
