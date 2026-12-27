@@ -122,3 +122,6 @@ Added live ball tracker, seven feed filters and an install control. Preview at h
 
 ### 2026-12-27 · Mobile feed layout
 Updated the mobile match header, navigation, tracker spacing and feed layout locally.
+
+### 2026-12-27 · Ask and PWA fixes
+Final submission fixes for Ask and PWA on feat/submission-polish. PR #29 tracks the release.

@@ -104,3 +104,28 @@ it('calculates the chase from legal deliveries at the snapshot', () => {
   const result = answerPlan(plan, { ...context, innings: 2 }, [{ ...balls[0], innings: 2, score }]);
   expect(result.answer).toBe('114 runs needed from 85 balls. Target 152. Required run rate 8.05.');
 });
+
+it('isolates innings, inclusive endpoints and credited boundaries at the pinned sequence', () => {
+  const six = { ...balls[0], batRuns: 6, totalRuns: 6, boundary: 6 };
+  const history = [
+    six, { ...six, seq: 2, over: 2 }, { ...six, seq: 3, over: 3, batterId: 'b', overCompleted: true },
+    { ...six, seq: 4, over: 4 }, { ...six, seq: 5, innings: 2 },
+    { ...balls[1], seq: 6, innings: 2, boundary: 4, totalRuns: 5, extraRuns: 5 },
+    { ...balls[0], seq: 7, innings: 2 }, { ...six, seq: 8, innings: 2 },
+  ];
+  const query = q => answerPlan(planSchema.parse(planCommonQuestion(q, players)),
+    { ...context, innings: 2, asOfSeq: 7 }, history).evidence[0];
+  expect(query('2 to 3 over sixs in 1st innings')).toMatchObject({ value: 2, sourceSeqs: [2, 3] });
+  expect(query('sixes in overs 2 to 3 of the 1st innings').value).toBe(2);
+  expect(query('6s in first 3 overs of the first innings').value).toBe(3);
+  expect(query('4s in inns 2')).toMatchObject({ value: 1, sourceSeqs: [5, 6, 7] });
+  expect(query('6s')).toMatchObject({ value: 1, sourceSeqs: [5, 6, 7] });
+  expect(query('total sixes in match').value).toBe(5);
+});
+
+it('keeps a named batter and the requested range together', () => {
+  const player = { id: '9dabc772-f58b-40c3-8c24-d68afec044cb', name: 'Ari Vale' };
+  const plan = planSchema.parse(planCommonQuestion('Ari Vale 6s in 2nd inn overs 1-5', [player]));
+  expect(plan).toMatchObject({ metric: 'sixes', groupBy: 'none',
+    filters: { playerId: player.id, innings: 2, overFrom: 1, overTo: 5 } });
+});

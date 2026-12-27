@@ -11,7 +11,7 @@ const authConfig = { secret: randomBytes(32), ttl: '1h' };
 const target = process.env.TEST_REDIS_SOCKET ? { path: process.env.TEST_REDIS_SOCKET } : process.env.TEST_REDIS_URL;
 const path = '/api/matches/demo/ask';
 const tally = { tool: 'queryMatchStats', metric: 'batter_runs', groupBy: 'batter',
-  filters: { innings: 1, overFrom: 1, overTo: 1 }, sort: 'desc', limit: 1 };
+  filters: {}, scope: 'match', sort: 'desc', limit: 1 };
 let database;
 let redis;
 let app;
@@ -85,7 +85,7 @@ describe.skipIf(!target)('Ask the Match with a controlled planner and real Postg
       { tool: 'queryMatchStats', metric: 'password_hash', groupBy: 'batter', filters: {}, sort: 'desc', limit: 1 },
       { ...tally, groupBy: 'bowler' },
       { ...tally, limit: 11 },
-      { ...tally, filters: { overFrom: 9, overTo: 4 } },
+      { ...tally, scope: undefined, filters: { overFrom: 9, overTo: 4 } },
       { ...tally, filters: { overFrom: 0 } },
       { ...tally, filters: { playerId: randomUUID() } },
       { ...tally, sql: 'SELECT email FROM users' },
@@ -187,7 +187,7 @@ describe.skipIf(!target)('Ask the Match with a controlled planner and real Postg
   it('rejects plans that silently change the requested metric or window without a second call', async () => {
     for (let i = 0; i < 6; i++) await play(2);
     const question = 'Can you calculate the total runs in the last one over for me?';
-    const correct = { ...tally, metric: 'total_runs', groupBy: 'none', filters: { lastOvers: 1 } };
+    const correct = { tool: 'queryMatchStats', metric: 'total_runs', groupBy: 'none', filters: { lastOvers: 1 }, sort: 'desc', limit: 1 };
     for (const plan of [{ ...correct, filters: {} }, { ...correct, metric: 'wickets' }, { ...correct, groupBy: 'over' }]) {
       planQuestion.mockResolvedValueOnce(plan);
       expect((await ask(question).expect(200)).body).toMatchObject({ status: 'unsupported', evidence: [] });
@@ -195,6 +195,35 @@ describe.skipIf(!target)('Ask the Match with a controlled planner and real Postg
     planQuestion.mockResolvedValueOnce(correct);
     expect((await ask(question).expect(200)).body.answer).toBe('12 runs in over 1 of innings 1.');
     expect(planQuestion).toHaveBeenCalledTimes(4);
+  });
+
+  it('counts boundaries in inclusive over ranges using committed deliveries without a model call', async () => {
+    for (let i = 0; i < 30; i++) await play(0);
+    const zero = await ask('1 to 5 over sixs').expect(200);
+    expect(zero.body.answer).toContain('0 sixes');
+    expect(zero.body.evidence[0]).toMatchObject({ metric: 'total_sixes', overFrom: 1, overTo: 5,
+      sourceSeqs: Array.from({ length: 30 }, (_, i) => i + 1) });
+    await advanceDelivery(database.pool, 'demo', ({ innings }) => ({
+      batterId: innings.strikerId, nonStrikerId: innings.nonStrikerId, bowlerId: innings.bowlerId,
+      batRuns: 6, boundary: 6, extraType: 'no_ball', extraRuns: 1,
+    }));
+    const partial = await ask('6s in overs 5-6').expect(200);
+    expect(partial.body.answer).toContain('incomplete');
+    expect(partial.body.evidence[0]).toMatchObject({ value: 1, sourceSeqs: [25, 26, 27, 28, 29, 30, 31] });
+    expect((await ask('1 to 7 over sixs')).body.status).toBe('unsupported');
+    expect((await ask('5 to 1 over sixs')).body.status).toBe('unsupported');
+    expect((await ask('who hit sixs in overs 1-5')).body.status).toBe('unsupported');
+    expect(planQuestion).not.toHaveBeenCalled();
+  });
+
+  it('rejects a valid but unrelated delivery list and invented filters', async () => {
+    await play(4);
+    for (const plan of [{ tool: 'getDeliveries', limit: 5 }, { ...tally, scope: undefined, filters: { overFrom: 1 } }]) {
+      planQuestion.mockResolvedValueOnce(plan);
+      expect((await ask('Who scored the most?')).body).toMatchObject({ status: 'unsupported', evidence: [] });
+    }
+    expect((await ask('1 to 5 over sixs in match')).body.status).toBe('unsupported');
+    expect(planQuestion).toHaveBeenCalledTimes(2);
   });
 
   it('caps planning attempts across requests with a shared per-fan Redis window', async () => {

@@ -53,6 +53,7 @@ export function createPlanner(config, request = fetch) {
     'Allowed forms: {"tool":"getMatchState","innings":1},',
     '{"tool":"getDeliveries","innings":1,"over":1,"limit":5},',
     '{"tool":"queryMatchStats","metric":"batter_runs","groupBy":"batter","filters":{"innings":1},"sort":"desc","limit":1}.',
+    'Only use getDeliveries for an explicit delivery list. For counts use total_fours or total_sixes with groupBy none. For one batter use fours or sixes with playerId. Ranges include both endpoints.',
     'Use only the following metrics with matching groups:',
     'batter: batter_runs, balls_faced, fours, sixes, strike_rate. bowler: bowler_wickets, bowler_runs_conceded, bowler_legal_balls, economy.',
     'over, innings or none: over_runs, extras, total_runs, total_fours, total_sixes, wickets, run_rate. Use none for one total.',

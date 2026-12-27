@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { matchesQuestion, needsPerformanceMetric, planCommonQuestion, recentWindow } from './common-questions.js';
+import { ambiguousStat, matchesQuestion, needsPerformanceMetric, planCommonQuestion, recentWindow } from './common-questions.js';
 import { answerPlan } from './answers.js';
 import { planSchema } from './plan.js';
 
@@ -60,6 +60,7 @@ export async function askMatch({ pool, redis, planQuestion }, matchId, userId, q
   const clarify = { ...respond(refusal), answer: 'Please specify one stat and a range of 1 to 20 completed overs in one innings.' };
   if (window && (window.count < 1 || window.count > 20)) return clarify;
   const common = planCommonQuestion(question, context.players ?? []);
+  if (!common && ambiguousStat(question)) return clarify;
   const parsed = planSchema.safeParse(common ?? await planQuestion(question, structuredClone(context)));
   if (!parsed.success || parsed.data.tool === 'unsupported') return respond(refusal);
   if (window && parsed.data.filters?.lastOvers !== window.count) return clarify;

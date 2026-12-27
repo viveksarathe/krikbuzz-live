@@ -39,6 +39,7 @@ export const planSchema = z.discriminatedUnion('tool', [
   if (plan.tool === 'getDeliveries') return (plan.fromSeq ?? 1) <= (plan.toSeq ?? Infinity);
   if (plan.tool !== 'queryMatchStats') return true;
   const { overFrom, overTo, playerId, lastOvers } = plan.filters;
+  if (['total_fours', 'total_sixes'].includes(plan.metric) && plan.groupBy !== 'none') return false;
   if (lastOvers && (overFrom || overTo || plan.scope || plan.groupBy === 'innings')) return false;
   if ((overFrom ?? 1) > (overTo ?? 20)) return false;
   const role = roleFor(plan.metric);

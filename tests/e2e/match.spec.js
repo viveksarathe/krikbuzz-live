@@ -512,11 +512,23 @@ test('install uses a browser prompt when available and offers a manual guide oth
   await button(page, 'Install app').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await button(page, 'Close').click();
-  await page.evaluate(() => {
-    const event = new Event('beforeinstallprompt', { cancelable: true });
-    event.prompt = async () => ({ outcome: 'accepted' });
-    globalThis.dispatchEvent(event);
+  await page.addInitScript(() => {
+    const observer = new globalThis.MutationObserver(() => {
+      if (!globalThis.document.querySelector('link[rel=manifest]')) return;
+      observer.disconnect();
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = async () => {
+        globalThis.promptCalled = true;
+        return { outcome: 'dismissed' };
+      };
+      globalThis.dispatchEvent(event);
+    });
+    observer.observe(globalThis.document, { childList: true, subtree: true });
   });
+  await page.reload();
   await button(page, 'Install app').click();
+  await expect.poll(() => page.evaluate(() => globalThis.promptCalled)).toBe(true);
+  await expect(button(page, 'Install app')).toBeVisible();
+  await page.evaluate(() => globalThis.dispatchEvent(new Event('appinstalled')));
   await expect(button(page, 'Install app')).toHaveCount(0);
 });

@@ -2,17 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
 const standalone = window.matchMedia('(display-mode: standalone)');
-let installPrompt;
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  installPrompt = event;
-});
-window.addEventListener('appinstalled', () => { installPrompt = null; });
-
 function instructions() {
   const { userAgent, platform, maxTouchPoints } = navigator;
   if (/iPhone|iPad|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)) {
     return 'Open this page in Safari. Tap Share, choose Add to Home Screen, turn on Open as Web App, then tap Add.';
+  }
+  if (/Android/.test(userAgent)) {
+    return 'In Chrome, tap ⋮, then Add to Home screen and Install. If Install is unavailable, Chrome may offer a shortcut. Check whether Krikbuzz is already installed.';
   }
   if (/Mac/.test(platform) && /Safari/.test(userAgent) && !/Chrome|Edg/.test(userAgent)) {
     return 'In Safari, choose File, then Add to Dock.';
@@ -22,7 +18,7 @@ function instructions() {
 
 export function InstallApp() {
   const dialog = useRef(null);
-  const [installed, setInstalled] = useState(standalone.matches || navigator.standalone === true);
+  const [installed, setInstalled] = useState(standalone.matches || navigator.standalone === true || window.krikbuzzInstalled);
   useEffect(() => {
     const hide = () => setInstalled(true);
     const update = () => setInstalled(standalone.matches);
@@ -35,12 +31,11 @@ export function InstallApp() {
   }, []);
 
   async function install() {
-    const prompt = installPrompt;
+    const prompt = window.krikbuzzInstallPrompt;
     if (prompt) {
-      installPrompt = null;
+      window.krikbuzzInstallPrompt = null;
       try {
-        const result = await prompt.prompt();
-        if (result?.outcome === 'accepted') setInstalled(true);
+        await prompt.prompt();
         return;
       } catch {
         // The browser can withdraw a pending prompt before the user opens it.

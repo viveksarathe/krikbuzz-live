@@ -328,3 +328,6 @@ The first lint run flagged three browser globals in the new tests. Corrected the
 
 ### 2026-12-27 · Mobile feed layout
 npm run test:e2e passed 44/44 including the build. Lint and diff checks passed. Chromium at 320, 390 and 1440px showed no page overflow. Unit and integration suites were not rerun for the layout edits.
+
+### 2026-12-27 · Ask and PWA fixes
+npm test passed 152 cases. The focused Ask integration suite passed 12 cases after correcting a fixture that introduced unrequested filters. Chromium ran two install tests using a dismissed prompt and a separate appinstalled event. Lint passed after a browser global correction. No physical Android device was detected. The original production manifest returned application/octet-stream. Chromium reported no installability errors. Python urllib could not verify the local trust chain, while Chromium verified HTTPS.

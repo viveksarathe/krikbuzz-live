@@ -24,8 +24,8 @@ function valueFor(metric, balls) {
   const conceded = runs + sum(ball => ['wide', 'no_ball'].includes(ball.extraType) ? ball.extraRuns : 0);
   const rate = (amount, count) => count ? Math.round(100 * amount / count) / 100 : 0;
   const values = {
-    batter_runs: runs, balls_faced: faced, fours: sum(ball => ball.boundary === 4),
-    sixes: sum(ball => ball.boundary === 6), bowler_wickets: sum(ball => ball.isWicket),
+    batter_runs: runs, balls_faced: faced, fours: sum(ball => ball.boundary === 4 && ball.batRuns === 4),
+    sixes: sum(ball => ball.boundary === 6 && ball.batRuns === 6), bowler_wickets: sum(ball => ball.isWicket),
     bowler_runs_conceded: conceded, bowler_legal_balls: legal, over_runs: total,
     extras: sum(ball => ball.extraRuns), total_runs: total, wickets: sum(ball => ball.isWicket),
     run_rate: rate(6 * total, legal), strike_rate: rate(100 * runs, faced), economy: rate(6 * conceded, legal),
@@ -42,7 +42,11 @@ function stats(plan, context, balls) {
   const combined = plan.scope === 'match' && groupBy === 'none' && !roleFor(metric);
   const { overFrom = 1, overTo, playerId } = filters;
   const latest = Math.max(...balls.map(ball => ball.over));
-  if (overTo > latest || overFrom > latest) return unsupported();
+  if (overTo > latest || overFrom > latest) return unsupported(
+    'That range is unavailable. Innings ' + innings + ' has reached over ' + latest + '.',
+  );
+  const partial = overTo && !balls.some(ball => ball.over === overTo && ball.overCompleted);
+  const note = partial ? ' Over ' + overTo + ' is incomplete. Only recorded deliveries are counted.' : '';
   const role = roleFor(metric);
   const names = new Map(context.players.map(player => [player.id, player.name]));
   const groups = new Map();
@@ -86,8 +90,8 @@ function stats(plan, context, balls) {
   const scope = acrossInnings ? 'Match so far' : `Innings ${innings}, ${range}`;
   const qualification = plan.minBallsFaced ? ' Fewest runs among batters who faced at least one ball.' : '';
   return {
-    ...answered(`${summary}. ${scope}.${qualification}${truncated}`, evidence),
-    ...(breakdown.length > 1 && { breakdown, heading: scope + '.' + qualification + truncated }),
+    ...answered(`${summary}. ${scope}.${note}${qualification}${truncated}`, evidence),
+    ...(breakdown.length > 1 && { breakdown, heading: scope + '.' + note + qualification + truncated }),
   };
 }
 

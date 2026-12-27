@@ -117,3 +117,6 @@ Codex implemented the tracker, install UI and tests. No provider calls are intro
 
 ### 2026-12-27 · Mobile feed layout
 Codex inspected Chromium previews and adjusted Score.jsx and styles.css.
+
+### 2026-12-27 · Ask and PWA fixes
+Codex implemented and independently reviewed the fixes. Local regression checks used a controlled planner and no paid requests. The Sarvam budget and rate limiter remain in place.

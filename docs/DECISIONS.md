@@ -175,3 +175,6 @@ Track the current over independently of feed filters. Extras appear in sequence 
 
 ### 2026-12-27 · Mobile feed layout
 Use one swipeable filter row on phones, align score baselines, and keep Scorecard on one line at 320px.
+
+### 2026-12-27 · Ask and PWA fixes
+Count credited batting boundaries including no-balls. Use inclusive over ranges in one innings, label partial overs and refuse unavailable ranges. Capture the install event in the document head and wait for appinstalled before hiding Install.
