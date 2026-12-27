@@ -55,11 +55,22 @@ export function createPlanner(config, request = fetch) {
     '{"tool":"queryMatchStats","metric":"batter_runs","groupBy":"batter","filters":{"innings":1},"sort":"desc","limit":1}.',
     'Use only the following metrics with matching groups:',
     'batter: batter_runs, balls_faced, fours, sixes, strike_rate. bowler: bowler_wickets, bowler_runs_conceded, bowler_legal_balls, economy.',
-    'over, innings or none: over_runs, extras, total_runs, wickets, run_rate. Use none for one total.',
-    'Filters can include overFrom, overTo and playerId from the supplied roster. Do not invent IDs.',
+    'over, innings or none: over_runs, extras, total_runs, total_fours, total_sixes, wickets, run_rate. Use none for one total.',
+    'Filters: innings, overFrom/overTo OR lastOvers (last N completed overs), playerId (roster index).',
+    'Player leaders across innings use scope:"match" with filters:{}. Lowest uses asc. Preserve the requested range.',
+    'Ask for a metric for best or worst player; return unsupported when none is specified.',
     'Default to the current innings. Return only JSON, never SQL, an answer or a new tool.',
   ].join(' ');
-  return (question, context) => complete(config, request, system, JSON.stringify({ question, context }), 384);
+  return async (question, context) => {
+    // Keep UUIDs out of the prompt. An index is meaningful only for this snapshot.
+    const { players, teams, innings, asOfSeq } = context;
+    const roster = players?.map(({ name, teamId }, id) => ({ id, name, team: teams?.find(t => t.id === teamId)?.name }));
+    const content = JSON.stringify({ question, context: { innings, asOfSeq, players: roster } });
+    const plan = await complete(config, request, system, content, 384);
+    const index = plan?.filters?.playerId;
+    if (Number.isInteger(index) && players?.[index]) plan.filters.playerId = players[index].id;
+    return plan;
+  };
 }
 
 export function createGenerator(config, request = fetch) {

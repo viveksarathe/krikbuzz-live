@@ -150,3 +150,10 @@ In viewer-only lookahead mode, a viewer lease is required before starting a new 
 ### Ask, session and branding
 
 Store the existing bearer session in sessionStorage so reloads retain it in the same tab. Clear it on sign-out, expired reloads and a 401 for the active token. The API remains responsible for token and role verification. Update only the two fixture team names and short names on reseed.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+"Last N overs" means the last N completed overs of the selected innings, or the current innings by default. The answer states the sum first, then shows per-over totals and recorded delivery evidence.
+
+### 2026-12-27 · Ask scope
+A recent window means completed overs in the selected innings, including extras. Report partial availability. Compute rates over all selected legal balls. Player leaders default to the current match, team totals to the current innings unless the match is requested. Ask for a metric for subjective rankings. Validate explicit constraints after planning, without a repair call. Some unusual phrasings can still be misunderstood or refused.

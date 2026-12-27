@@ -50,3 +50,12 @@ it('requests plans and commentary styles as JSON without accepting model-generat
   });
   expect(JSON.parse(request.mock.calls[1][1].body).messages[1].content).toBe('[{"seq":1}]');
 });
+
+it('sends compact roster references and resolves the chosen player in one request', async () => {
+  const request = vi.fn().mockResolvedValue(reply('{"tool":"queryMatchStats","filters":{"playerId":0}}'));
+  const players = [{ id: 'private-roster-id', name: 'Ari Vale', teamId: 'team-id' }];
+  const plan = await createPlanner(config, request)('Ari stats', { players, teams: [{ id: 'team-id', name: 'CSK' }] });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0][1].body).not.toContain('private-roster-id');
+  expect(plan.filters.playerId).toBe(players[0].id);
+});

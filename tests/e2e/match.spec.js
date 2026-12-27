@@ -444,3 +444,21 @@ test('recovers a missed commentary line beyond the newest page on reconnect', as
   await sockets.at(-1).close({ code: 1012 });
   await expect(page.getByText('Late boundary commentary.')).toBeVisible();
 });
+
+test('Ask shows a total and breakdown and hides the previous result when editing', async ({ page }) => {
+  await watch(page);
+  await signIn(page);
+  await page.route('**/api/matches/demo/ask', route => route.fulfill({ json: {
+    answer: '25 runs in overs 2–4 of innings 1.', status: 'answered', asOfSeq: 24, cycleId,
+    breakdown: [9, 8, 8].map((n, i) => ({ label: 'Over ' + (i + 2), value: n + ' runs' })),
+    evidence: [{ metric: 'total_runs', value: 9, sourceSeqs: [7, 8, 9, 10, 11, 12] }],
+  } }));
+  await button(page, 'Ask').click();
+  const question = page.getByLabel('Question', { exact: true });
+  await question.fill('last 3 over total run');
+  await button(page, 'Ask the Match').click();
+  await expect(page.getByText('25 runs in overs 2–4 of innings 1.')).toBeVisible();
+  await expect(page.locator('.answer-breakdown dt')).toHaveText(['Over 2', 'Over 3', 'Over 4']);
+  await question.fill('Who took the most wickets?');
+  await expect(page.locator('.answer')).toHaveCount(0);
+});

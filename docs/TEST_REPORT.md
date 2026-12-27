@@ -303,3 +303,10 @@ Updated per owner review: the buffer can use previously prepared AI lines after 
 All 94 database integration tests passed, including direct score and player calculations and the idempotent demo reseed. Two focused browser tests passed for mobile and desktop sign-in persistence, sign-out clearing, and the favicon link. Lint and build passed. Full browser suite and real Sarvam checks were not rerun for this change.
 
 CSK vs RCB preview: all three demo-seed integration tests passed. Confirmed both crests loaded and the page fit without horizontal overflow at 390 px and 1,440 px. Lint and production build passed.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+Recent overs: all nine Ask integration tests passed. The exact wording "last 3 over total run" returned 55 runs across exactly three completed overs, including a wide and excluding the incomplete fifth over. Lint and build passed.
+
+### 2026-12-27 · Ask update on e8888a1 plus local changes
+Initial sandbox npm test failed 11 loopback contracts (EPERM), passed after granting local ports. Final npm test passed 147/147. npm run test:integration -- tests/integration/ask.test.js passed 10/10 with local PostgreSQL and Redis and a controlled planner. PLAYWRIGHT_BROWSERS_PATH=/private/tmp/krikbuzz-prose-browsers npm run test:e2e -- tests/e2e/match.spec.js --grep 'Ask|answer|voice' passed 12/12 with fixture responses including both viewports. Production build, npm run lint and git diff --check passed. Full integration/browser suites, production and paid provider checks not run for this change.

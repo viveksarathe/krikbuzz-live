@@ -146,6 +146,57 @@ describe.skipIf(!target)('Ask the Match with a controlled planner and real Postg
     expect(planQuestion).not.toHaveBeenCalled();
   });
 
+  it('asks for a metric instead of ranking overall performance and calculates fewest runs when asked', async () => {
+    await play(3);
+    const second = await play(0);
+    const ambiguous = await ask('worst player of the match').expect(200);
+    expect(ambiguous.body).toMatchObject({ status: 'unsupported', evidence: [] });
+    expect(ambiguous.body.answer).toContain('depends on the stat');
+
+    const specific = await ask('Who scored the fewest runs?').expect(200);
+    expect(specific.body).toMatchObject({ status: 'answered', asOfSeq: 2 });
+    expect(specific.body.answer).toContain('Dev Rowan — 0 runs');
+    expect(specific.body.evidence).toEqual([expect.objectContaining({
+      playerId: second.batterId, value: 0, sourceSeqs: [2],
+    })]);
+    expect(planQuestion).not.toHaveBeenCalled();
+  });
+
+  it('totals exactly the last three completed overs, including extras and excluding the current over', async () => {
+    for (const runs of [1, 2, 3, 4]) {
+      if (runs === 3) await advanceDelivery(database.pool, 'demo', ({ innings }) => ({
+        batterId: innings.strikerId, nonStrikerId: innings.nonStrikerId, bowlerId: innings.bowlerId,
+        batRuns: 0, extraRuns: 1, extraType: 'wide',
+      }));
+      for (let ball = 0; ball < 6; ball++) await play(runs);
+    }
+    await play(6);
+
+    const { body } = await ask('last 3 over total run').expect(200);
+    expect(body).toMatchObject({
+      status: 'answered', asOfSeq: 26,
+      answer: '55 runs in overs 2–4 of innings 1.',
+      breakdown: [{ label: 'Over 2', value: '12 runs' }, { label: 'Over 3', value: '19 runs' }, { label: 'Over 4', value: '24 runs' }],
+    });
+    expect(body.evidence.flatMap(item => item.sourceSeqs)).toEqual(Array.from({ length: 19 }, (_, i) => i + 7));
+    const early = await ask('total runs in the last 5 overs').expect(200);
+    expect(early.body.answer).toBe('61 runs in overs 1–4 of innings 1. Only 4 completed so far.');
+    expect(planQuestion).not.toHaveBeenCalled();
+  });
+
+  it('rejects plans that silently change the requested metric or window without a second call', async () => {
+    for (let i = 0; i < 6; i++) await play(2);
+    const question = 'Can you calculate the total runs in the last one over for me?';
+    const correct = { ...tally, metric: 'total_runs', groupBy: 'none', filters: { lastOvers: 1 } };
+    for (const plan of [{ ...correct, filters: {} }, { ...correct, metric: 'wickets' }, { ...correct, groupBy: 'over' }]) {
+      planQuestion.mockResolvedValueOnce(plan);
+      expect((await ask(question).expect(200)).body).toMatchObject({ status: 'unsupported', evidence: [] });
+    }
+    planQuestion.mockResolvedValueOnce(correct);
+    expect((await ask(question).expect(200)).body.answer).toBe('12 runs in over 1 of innings 1.');
+    expect(planQuestion).toHaveBeenCalledTimes(4);
+  });
+
   it('caps planning attempts across requests with a shared per-fan Redis window', async () => {
     await play(2);
     for (let count = 0; count < 10; count++) await ask().expect(200);

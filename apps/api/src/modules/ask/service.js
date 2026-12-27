@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { planCommonQuestion } from './common-questions.js';
+import { matchesQuestion, needsPerformanceMetric, planCommonQuestion, recentWindow } from './common-questions.js';
 import { answerPlan } from './answers.js';
 import { planSchema } from './plan.js';
 
@@ -48,12 +48,24 @@ export async function askMatch({ pool, redis, planQuestion }, matchId, userId, q
   const refusal = { tool: 'unsupported' };
   const respond = (plan, balls = []) => ({ ...answerPlan(plan, context, balls), asOfSeq, cycleId });
   if (!cycleId) return respond(refusal);
+  if (needsPerformanceMetric(question)) return {
+    status: 'unsupported',
+    answer: 'Best or worst depends on the stat. Try “Who scored the fewest runs?” or “Who took the most wickets?”',
+    evidence: [], asOfSeq, cycleId,
+  };
 
   // Common requests use the same evidence engine without a provider call. For
   // other wording the LLM selects a calculation from public roster facts.
+  const window = recentWindow(question);
+  const clarify = { ...respond(refusal), answer: 'Please specify one stat and a range of 1 to 20 completed overs in one innings.' };
+  if (window && (window.count < 1 || window.count > 20)) return clarify;
   const common = planCommonQuestion(question, context.players ?? []);
   const parsed = planSchema.safeParse(common ?? await planQuestion(question, structuredClone(context)));
   if (!parsed.success || parsed.data.tool === 'unsupported') return respond(refusal);
+  if (window && parsed.data.filters?.lastOvers !== window.count) return clarify;
+  if (!common && !matchesQuestion(question, parsed.data, context.players ?? [])) {
+    return { ...respond(refusal), answer: 'I couldn’t verify the requested stat. Try a single question like “How many wickets in the last 3 overs?”' };
+  }
   const { rows } = await pool.query(`
     SELECT event_payload FROM balls
     WHERE match_id = $1 AND cycle_id = $2 AND seq <= $3 ORDER BY seq LIMIT 321`, [matchId, cycleId, asOfSeq]);

@@ -249,3 +249,9 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
   .feed .ball { width: 31px; height: 31px; }
   .delivery-copy p { font-size: .88rem; line-height: 1.45; }
 }
+
+.answer .answer-total { color: var(--ink); font-weight: 700; }
+.answer-breakdown { display: grid; gap: 0; margin: 12px 0; }
+.answer-breakdown div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-top: 1px solid var(--edge); }
+.answer-breakdown dt { color: var(--muted); }
+.answer-breakdown dd { color: var(--ink); font-size: .9rem; }

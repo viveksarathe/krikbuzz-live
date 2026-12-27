@@ -105,8 +105,11 @@ function Prediction({ data, submit, busy }) {
 
 function Answer({ result }) {
   if (!result) return null;
-  return <div className="answer">
-    <p>{result.answer}</p>
+  return <div className="answer" aria-live="polite">
+    <p className={result.breakdown?.length ? 'answer-total' : undefined}>{result.heading ?? result.answer}</p>
+    {result.breakdown?.length > 0 && <dl className="answer-breakdown">
+      {result.breakdown.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+    </dl>}
     {result.evidence.length > 0 && <details>
       <summary>Evidence through ball {result.asOfSeq}</summary>
       {result.evidence.map((item, index) => <p key={index}>
@@ -132,7 +135,7 @@ export function FanPanel({ view, data, session, signIn }) {
     try {
       const result = await request('/api/matches/' + encodeURIComponent(data.match.id) + '/' + path,
         { token: session.token, body });
-      if (path === 'ask') setAnswer(result);
+      if (path === 'ask') setAnswer({ ...result, question: body.question });
       else {
         setText('');
         await data.refresh();
@@ -163,6 +166,6 @@ export function FanPanel({ view, data, session, signIn }) {
       <strong>{message.name}</strong><p>{message.text}</p>
     </li>)}</ul>}
     {chat && !data.messages.length && <p>No messages yet.</p>}
-    <Answer result={answer} />
+    <Answer result={fan && view === 'Ask' && answer?.question === text ? answer : null} />
   </>;
 }

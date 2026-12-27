@@ -97,3 +97,10 @@ Implemented optional 12-delivery Sarvam lookahead for the release Compose simula
 Locally added direct Ask calculations for common questions, same-tab session persistence, IPL demo team labels and a new site mark/favicon. Apply the demo seed in the next approved rollout to update existing team labels without resetting match history.
 
 The local demo now shows Chennai Super Kings vs Royal Challengers Bengaluru with team score cards and crests from the official IPL teams page (https://www.iplt20.com/teams). Squads are still simulated and use the same stable IDs.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+Added local support for recent-over totals and a structured answer card. The earlier ambiguous player-ranking fix is included. Deployment remains pending.
+
+### 2026-12-27 · Ask calculations and presentation
+Local release worktree on e8888a1. Replaced the separate recent-over tool with a reusable lastOvers filter. Added whole-match totals, player and over queries, chase figures, and explicit checks for conflicting model plans. The answer panel shows breakdowns and hides stale answers while editing. Pending owner review and deployment.

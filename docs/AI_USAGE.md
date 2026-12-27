@@ -92,3 +92,10 @@ One Sarvam request handles up to 12 delivery packets. The provider sees all pack
 ### Ask, session and branding
 
 Common score and player questions now select allowlisted calculations directly. Other questions still use Sarvam for the query plan only. Both routes use the same pinned committed-ball evidence and refuse unsupported calculations.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+Recent-over questions can select the calculation directly without Sarvam. For less common wording the planner may select the same allowlisted calculation. The app calculates totals and evidence itself.
+
+### 2026-12-27 · Ask planner
+Codex extended the local calculation engine and tests. Sarvam receives roster indexes in place of UUIDs and selects a plan only for unresolved wording. Retained the 384 output token ceiling and existing spending controls. No paid model used during verification. Actual billing and real model intent accuracy remain unmeasured.
