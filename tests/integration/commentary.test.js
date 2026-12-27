@@ -8,6 +8,7 @@ import request from 'supertest';
 import { createApp } from '../../apps/api/src/app.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGenerator } from '../../apps/api/src/services/sarvam.js';
+import { createLookahead } from '../../apps/api/src/modules/commentary/lookahead.js';
 import { startCommentary } from '../../apps/api/src/modules/commentary/worker.js';
 import { processBatch } from '../../apps/api/src/modules/commentary/service.js';
 import { advanceDelivery, initializeMatch } from '../../apps/api/src/modules/match/service.js';
@@ -27,7 +28,7 @@ beforeEach(async () => {
   }
   const { cycleId } = await initializeMatch(database.pool, 'demo');
   scope = { matchId: 'demo', cycleId };
-  generate = vi.fn(async facts => facts.map(({ seq }) => ({ seq, templateId: 'brief' })));
+  generate = vi.fn(async facts => facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' })));
 });
 
 afterEach(async () => { await database?.close(); });
@@ -82,17 +83,17 @@ it('flushes an odd innings tail immediately without combining it with the chase'
   for (let i = 0; i < 5; i++) expect(await batch()).toBe(2);
   await play();
   expect(await batch()).toBe(1);
-  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 11, innings: 1, inningsCompleted: true }]);
+  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 11 }]);
   await play();
   expect(await batch()).toBe(2);
-  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 12, innings: 2 }, { seq: 13, innings: 2 }]);
+  expect(generate.mock.calls.at(-1)[0]).toMatchObject([{ seq: 12 }, { seq: 13 }]);
 });
 
 it('rejects incomplete, repeated or invented provider outputs before writing and can retry safely', async () => {
   await play();
   await play();
-  const first = { seq: 1, templateId: 'brief' };
-  const second = { seq: 2, templateId: 'brief' };
+  const first = { seq: 1, text: '0 runs.' };
+  const second = { seq: 2, text: '0 runs.' };
   for (const answer of [[first], [first, first], [first, { ...second, seq: 9 }],
     [first, { ...second, templateId: 'invalid' }], [first, { ...second, text: 'invented' }]]) {
     generate.mockResolvedValueOnce(answer);
@@ -113,7 +114,7 @@ it('allows scoring during a delayed provider call and deduplicates competing wor
   generate.mockImplementationOnce(async facts => {
     entered.resolve();
     await release.promise;
-    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+    return facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' }));
   });
   const delayed = batch();
   try {
@@ -189,7 +190,7 @@ it.skipIf(!redis)('bounds retries across scheduler jobs and moves on to later ba
   for (let i = 0; i < 4; i++) await play();
   generate.mockImplementation(async facts => {
     if (facts[0].seq === 1) throw new Error('Permanently malformed batch');
-    return facts.map(({ seq }) => ({ seq, templateId: 'brief' }));
+    return facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' }));
   });
   const worker = await startCommentary(database.pool, generate, {
     redis, model: 'fixture', queueName: 'test-' + scope.cycleId,
@@ -255,17 +256,32 @@ it.skipIf(!redis)('uses watched deliveries only across two hubs and keeps determ
     expect((await rows()).slice(-2)).toEqual([{ seq: '3', source: 'ai' }, { seq: '4', source: 'ai' }]);
     expect(generate).toHaveBeenCalledTimes(1);
 
-    second.close();
-    await expect.poll(() => viewingSince(presence, 'demo')).toBe(Infinity);
+    generate.mockImplementationOnce(async facts => facts.map(({ seq, outcome }) => ({
+      seq, text: 'Invented shot — ' + outcome + '.',
+    })));
     await play();
     await play();
     await expect.poll(rows, { timeout: 5000 }).toHaveLength(6);
     expect((await rows()).slice(-2)).toEqual([{ seq: '5', source: 'fallback' }, { seq: '6', source: 'fallback' }]);
-    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledTimes(2);
+    const updates = await database.pool.query(
+      "SELECT payload FROM outbox_events WHERE event_type = 'commentary' AND payload->>'ballSeq' IN ('5', '6') ORDER BY payload->>'ballSeq'");
+    expect(updates.rows.map(row => row.payload)).toMatchObject([
+      { ballSeq: 5, source: 'fallback', text: '0 runs. Score 0/0.' },
+      { ballSeq: 6, source: 'fallback', text: '0 runs. Score 0/0.' },
+    ]);
+
+    second.close();
+    await expect.poll(() => viewingSince(presence, 'demo')).toBe(Infinity);
+    await play();
+    await play();
+    await expect.poll(rows, { timeout: 5000 }).toHaveLength(8);
+    expect((await rows()).slice(-2)).toEqual([{ seq: '7', source: 'fallback' }, { seq: '8', source: 'fallback' }]);
+    expect(generate).toHaveBeenCalledTimes(2);
     const app = createApp({ pool: database.pool });
-    const { body } = await request(app).get('/api/matches/demo/commentary?since=4').expect(200);
+    const { body } = await request(app).get('/api/matches/demo/commentary?since=6').expect(200);
     expect(body.commentary).toMatchObject([
-      { ballSeq: 5, source: 'fallback', model: null }, { ballSeq: 6, source: 'fallback', model: null },
+      { ballSeq: 7, source: 'fallback', model: null }, { ballSeq: 8, source: 'fallback', model: null },
     ]);
   } finally {
     for (const socket of sockets) socket.terminate();
@@ -304,3 +320,91 @@ it.skipIf(!redis)('persists score updates while the viewer-only provider is rate
     await worker?.close();
   }
 }, 12000);
+
+
+it('prepares twelve lines privately and commits only the matching commentary with each delivery', async () => {
+  generate.mockImplementationOnce(async facts => facts.map(({ seq, outcome }, index) => ({
+    seq, text: index === 1 ? 'Invented shot — ' + outcome + '.' : outcome + '.',
+  })));
+  const lookahead = createLookahead({
+    generate, model: 'fixture', canGenerate: async () => true, onProviderError: vi.fn(),
+  });
+  const tick = async () => {
+    const ball = await advanceDelivery(database.pool, scope.matchId, lookahead.choose);
+    lookahead.afterCommit();
+    return ball;
+  };
+  expect((await tick()).commentary).toMatchObject({ source: 'fallback', ballSeq: 1 });
+  await lookahead.drain();
+  const facts = generate.mock.calls[0][0];
+  expect(facts.map(({ seq }) => seq)).toEqual(Array.from({ length: 12 }, (_, i) => i + 2));
+  expect(facts[0]).toMatchObject({ batter: expect.any(String), bowler: expect.any(String) });
+  const durable = await database.pool.query('SELECT seq FROM balls ORDER BY seq');
+  expect(durable.rows.map(row => row.seq)).toEqual(['1']);
+
+  const second = await tick();
+  expect(second.commentary).toMatchObject({ source: 'ai', ballSeq: 2, text: facts[0].outcome + '.' });
+  const third = await tick();
+  expect(third.commentary).toMatchObject({ source: 'fallback', ballSeq: 3 });
+  const { rows: [row] } = await database.pool.query("SELECT payload FROM outbox_events WHERE event_type = 'ball' AND payload->>'seq' = '2'");
+  expect(row.payload.commentary).toEqual(second.commentary);
+
+  await play();
+  expect((await tick()).commentary).toMatchObject({ source: 'fallback', ballSeq: 5 });
+  await lookahead.drain();
+  expect(generate.mock.calls[1][0][0].seq).toBe(6);
+});
+
+it('does not wait for a late batch or attach any of its lines after playback starts', async () => {
+  const gate = Promise.withResolvers();
+  generate.mockImplementationOnce(async facts => {
+    await gate.promise;
+    return facts.map(({ seq, outcome }) => ({ seq, text: outcome + '.' }));
+  });
+  const lookahead = createLookahead({
+    generate, model: 'fixture', canGenerate: async () => true, onProviderError: vi.fn(),
+  });
+  const tick = async () => {
+    const ball = await advanceDelivery(database.pool, scope.matchId, lookahead.choose);
+    lookahead.afterCommit();
+    return ball;
+  };
+  await tick();
+  try {
+    expect((await tick()).commentary.source).toBe('fallback');
+  } finally {
+    gate.resolve();
+    await lookahead.drain();
+  }
+  expect((await tick()).commentary.source).toBe('fallback');
+});
+
+
+it('keeps prepared AI lines after the last viewer leaves without requesting another batch', async () => {
+  let watching = true;
+  const hasViewers = async () => watching;
+  const lookahead = createLookahead({
+    generate, model: 'fixture', canGenerate: hasViewers, onProviderError: vi.fn(),
+  });
+  const tick = async () => {
+    const ball = await advanceDelivery(database.pool, scope.matchId, lookahead.choose);
+    lookahead.afterCommit();
+    return ball;
+  };
+  await tick();
+  await lookahead.drain();
+  expect((await tick()).commentary.source).toBe('ai');
+
+  watching = false;
+  for (let i = 0; i < 14; i++) {
+    const ball = await tick();
+    if (ball.seq <= 13) {
+      expect(ball.commentary).toMatchObject({ source: 'ai', model: 'fixture' });
+    } else {
+      expect(ball.commentary).toMatchObject({ source: 'fallback', model: null });
+      expect(ball.commentary.text).toContain('Score ' + ball.score.runs + '/' + ball.score.wickets + '.');
+    }
+  }
+  await lookahead.drain();
+  expect(generate).toHaveBeenCalledTimes(1);
+});

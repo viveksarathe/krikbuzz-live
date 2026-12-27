@@ -14,7 +14,7 @@ export async function findActiveCycles(client, matchId) {
 
 export async function listSquadPlayers(client, teamIds) {
   const { rows } = await client.query(`
-    SELECT id, team_id, role FROM players WHERE team_id = ANY($1::uuid[]) ORDER BY id`, [teamIds]);
+    SELECT id, name, team_id, role FROM players WHERE team_id = ANY($1::uuid[]) ORDER BY id`, [teamIds]);
   return rows;
 }
 

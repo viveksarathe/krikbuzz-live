@@ -1,16 +1,73 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { request } from './api.js';
 
 const pageSize = 50;
 const maxFeed = 250;
 
+function cursorKey(id) {
+  return 'krikbuzz:cursor:v1:' + id;
+}
+
+function savedCursor(id, latest) {
+  try {
+    const raw = localStorage.getItem(cursorKey(id));
+    if (raw === null) return latest;
+    const value = Number(raw);
+    if (String(value) === raw && Number.isSafeInteger(value) && value >= 0 && value <= latest) {
+      // A second tab may have advanced the shared cursor while this tab was away.
+      const tab = sessionStorage.getItem(cursorKey(id));
+      const own = Number(tab);
+      return tab !== null && String(own) === tab && Number.isSafeInteger(own) && own >= 0 && own <= value
+        ? own : value;
+    }
+    localStorage.removeItem(cursorKey(id));
+    sessionStorage.removeItem(cursorKey(id));
+    localStorage.removeItem(recoveryKey(id));
+  } catch {
+    // Storage may be blocked in a private browser.
+  }
+  return latest;
+}
+
+function saveCursor(id, cursor) {
+  try {
+    const key = cursorKey(id);
+    sessionStorage.setItem(key, String(cursor));
+    const raw = localStorage.getItem(key);
+    const previous = Number(raw);
+    if (raw === null || !Number.isSafeInteger(previous) || previous < cursor) {
+      localStorage.setItem(key, String(cursor));
+    }
+  } catch {
+    // Reconnects within this page still use the in-memory cursor.
+  }
+}
+
+function recoveryKey(id) {
+  return 'krikbuzz:recovery:v1:' + id;
+}
+
+function lastRecovery(id, cursor) {
+  try {
+    const range = JSON.parse(localStorage.getItem(recoveryKey(id)));
+    if (Number.isSafeInteger(range?.since) && range.since >= 0 &&
+        Number.isSafeInteger(range.through) && range.through > range.since && range.through <= cursor) {
+      return range;
+    }
+  } catch {
+    // A missing or corrupt range does not affect replay.
+  }
+  return null;
+}
+
 export function acceptBall(state, ball) {
-  if (ball.matchId !== state.id || !Number.isSafeInteger(ball.seq)) return null;
+  if (ball.matchId !== state.id || !Number.isSafeInteger(ball.seq) || ball.seq < 1) return null;
   if (ball.seq <= state.cursor) return state;
   if (ball.seq !== state.cursor + 1) return null;
   const commentary = { ...state.commentary };
   delete commentary[ball.seq - maxFeed];
+  if (ball.commentary) commentary[ball.seq] = ball.commentary;
   return { ...state, cursor: ball.seq, latest: ball, commentary, balls: [ball, ...state.balls].slice(0, maxFeed) };
 }
 
@@ -60,7 +117,7 @@ function socketUrl(id, cursor) {
 }
 
 function emptyFeed(id) {
-  return { id, cursor: 0, balls: [], commentary: {}, connection: 'Connecting', error: null };
+  return { id, cursor: 0, balls: [], commentary: {}, connection: 'Connecting', recovered: 0, error: null };
 }
 
 async function getPage(id, until, signal, sync = false) {
@@ -86,6 +143,19 @@ function mergeNotes(state, notes) {
 function useStream(id, enabled, cache, refresh) {
   const [feed, setFeed] = useState(() => emptyFeed(id));
   const active = useRef(null);
+  useLayoutEffect(() => {
+    // Persist only after React commits the contiguous feed. An interrupted render
+    // can safely replay those deliveries again on the next visit.
+    if (feed.connection === 'Live' || feed.latest) saveCursor(feed.id, feed.cursor);
+  }, [feed.id, feed.cursor, feed.connection, feed.latest]);
+  useLayoutEffect(() => {
+    if (!feed.recovery) return;
+    try {
+      localStorage.setItem(recoveryKey(feed.id), JSON.stringify(feed.recovery));
+    } catch {
+      // The current recovery remains available in memory.
+    }
+  }, [feed.id, feed.recovery]);
   const load = useCallback(async (until, sync = false) => {
     const signal = active.current?.signal;
     if (!signal || signal.aborted) return;
@@ -106,11 +176,13 @@ function useStream(id, enabled, cache, refresh) {
     let socket;
     let timer;
     let attempts = 0;
-    let cursor = snapshot.lastSeq;
+    let cursor = savedCursor(id, snapshot.lastSeq);
+    let syncing = true;
+    let recovered = 0;
     let cycleId = snapshot.cycleId;
     const update = fn => setFeed(state => state.id === id ? fn(state) : state);
     const connection = value => update(state => ({ ...state, connection: value }));
-    setFeed({ ...emptyFeed(id), cursor });
+    setFeed({ ...emptyFeed(id), cursor, recovery: lastRecovery(id, cursor), connection: cursor < snapshot.lastSeq ? 'Catching up' : 'Connecting' });
 
     function retry() {
       if (controller.signal.aborted) return;
@@ -121,22 +193,40 @@ function useStream(id, enabled, cache, refresh) {
 
     function connect() {
       clearTimeout(timer);
+      if (document.hidden) return;
       if (!navigator.onLine) {
         connection('Offline');
         return;
       }
+      if (!syncing) {
+        recovered = 0;
+        update(state => ({ ...state, recovered: 0 }));
+      }
+      syncing = true;
       socket = new WebSocket(socketUrl(id, cursor));
+      const current = socket;
+      socket.onopen = () => {
+        if (!controller.signal.aborted && current === socket) connection('Catching up');
+      };
       socket.onmessage = ({ data }) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || current !== socket) return;
         let event;
         try { event = JSON.parse(data); } catch { socket.close(); return; }
+        if (!event || typeof event !== 'object') return socket.close();
         if (event.type === 'ball') {
-          if (event.matchId !== id || !Number.isSafeInteger(event.seq) || event.seq > cursor + 1) {
+          if (event.matchId !== id || !Number.isSafeInteger(event.seq) || event.seq < 1 || event.seq > cursor + 1 ||
+              !event.score || !event.cycleId || ![1, 2].includes(event.innings)) {
             socket.close();
             return;
           }
           if (event.seq <= cursor) return;
           cursor = event.seq;
+          if (syncing) {
+            cycleId = event.cycleId;
+            const count = ++recovered;
+            update(state => ({ ...acceptBall(state, event), connection: 'Catching up', recovered: count }));
+            return;
+          }
           update(state => acceptBall(state, event));
           if (event.cycleId !== cycleId || event.inningsCompleted || event.overCompleted) {
             cycleId = event.cycleId;
@@ -145,10 +235,24 @@ function useStream(id, enabled, cache, refresh) {
             refresh('');
             refresh('/scorecard');
           }
+        } else if (event.type === 'error' && event.code === 'FUTURE_CURSOR') {
+          try {
+            localStorage.removeItem(cursorKey(id));
+            sessionStorage.removeItem(cursorKey(id));
+            localStorage.removeItem(recoveryKey(id));
+          } catch { /* Storage is optional. */ }
+          cursor = 0;
+          recovered = 0;
+          update(() => ({ ...emptyFeed(id), connection: 'Reconnecting' }));
+          refresh();
+          socket.close();
         } else if (event.type === 'sync_complete') {
-          if (event.lastSeq !== cursor) return socket.close();
+          if (!syncing || event.lastSeq !== cursor) return socket.close();
           attempts = 0;
-          connection('Live');
+          syncing = false;
+          const count = recovered;
+          const range = count ? { since: cursor - count, through: cursor } : null;
+          update(state => ({ ...state, connection: 'Live', recovered: count, recovery: range ?? state.recovery }));
           refresh();
           load(cursor, true);
         } else if (event.type === 'commentary') {
@@ -161,7 +265,9 @@ function useStream(id, enabled, cache, refresh) {
             .then(() => { if (!controller.signal.aborted) refresh('/summaries'); });
         }
       };
-      socket.onclose = retry;
+      socket.onclose = () => {
+        if (current === socket) retry();
+      };
     }
     function offline() {
       clearTimeout(timer);
@@ -171,12 +277,22 @@ function useStream(id, enabled, cache, refresh) {
     function online() {
       if (!socket || socket.readyState === WebSocket.CLOSED) connect();
     }
+    function visibilityChanged() {
+      if (document.hidden) {
+        clearTimeout(timer);
+        socket?.close();
+      } else {
+        online();
+      }
+    }
+    document.addEventListener('visibilitychange', visibilityChanged);
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     connect();
     return () => {
       controller.abort();
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', visibilityChanged);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       socket?.close();
@@ -212,7 +328,7 @@ export function useMatch(id, session, view) {
   const chat = useResource(id, '/chat', enabled);
   const current = query => query.data?.cycleId === match?.cycleId ? query.data : null;
   return {
-    match, balls: feed.balls, commentary: feed.commentary, connection: feed.connection,
+    match, recovery: feed.recovery, recovered: feed.recovered, balls: feed.balls, commentary: feed.commentary, connection: feed.connection,
     card: current(card), leaderboard: current(leaderboard)?.leaderboard ?? [],
     summaries: summaries.data?.summaries ?? [], summariesError: summaries.error,
     summariesLoading: summaries.isLoading,

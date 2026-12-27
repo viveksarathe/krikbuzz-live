@@ -21,7 +21,7 @@ export function saveScorecard(match, card) {
     if (previous?.matchId === match.id && previous.card.lastSeq >= card.lastSeq) return;
     globalThis.localStorage.setItem(key, JSON.stringify({
       matchId: match.id,
-      teams: match.teams.map(({ id, name }) => ({ id, name })),
+      teams: match.teams.map(({ id, name, shortName }) => ({ id, name, shortName })),
       card,
       savedAt: Date.now(),
     }));

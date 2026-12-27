@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dist = new URL('./dist/', import.meta.url);
-const paths = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const paths = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'krikbuzz-mark.svg', 'teams/csk.svg', 'teams/rcb.svg'];
 const assets = await readdir(new URL('assets/', dist), { recursive: true, withFileTypes: true });
 for (const file of assets) {
   if (file.isFile()) paths.push(relative(fileURLToPath(dist), join(file.parentPath, file.name)).split(sep).join('/'));

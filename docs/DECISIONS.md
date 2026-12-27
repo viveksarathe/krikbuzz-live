@@ -133,3 +133,66 @@ The capped real request showed that the current two-ball prompt uses substantial
 ## ₹500 Sarvam application budget
 
 Atomically reserve the estimated upper bound in one durable PostgreSQL row before calling Sarvam from any API replica or worker. Reconcile against reported tokens under the configured model ceilings only when usage is valid. Retain the reservation when billing is uncertain and give no cache discount. Do not reset across deployments or include earlier smoke calls. The provider's account balance is a separate control.
+
+
+### Commentary prose revision
+
+Keep the recorded outcome as the closing phrase and restrict accepted words to the delivery facts and simple connectors. This check does not prove every word is used in its intended context.
+
+
+### Commentary lookahead
+
+The simulator leader projects deliveries with the normal scoring engine and rotation, then prepares commentary asynchronously. It freezes each batch at its first delivery and invalidates buffered plans on sequence or cycle changes. It stops planning at innings boundaries. Fresh starts, inactive rooms, delayed batches and rejected lines use score updates to preserve cadence. Prepared notes are committed with the scored ball and replay from the same stored event.
+
+In viewer-only lookahead mode, a viewer lease is required before starting a new provider request. Accepted commentary that is already buffered is still used after the last viewer leaves. Deliveries without a prepared AI line use deterministic score updates.
+
+
+### Ask, session and branding
+
+Store the existing bearer session in sessionStorage so reloads retain it in the same tab. Clear it on sign-out, expired reloads and a 401 for the active token. The API remains responsible for token and role verification. Update only the two fixture team names and short names on reseed.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+"Last N overs" means the last N completed overs of the selected innings, or the current innings by default. The answer states the sum first, then shows per-over totals and recorded delivery evidence.
+
+### 2026-12-27 · Ask scope
+A recent window means completed overs in the selected innings, including extras. Report partial availability. Compute rates over all selected legal balls. Player leaders default to the current match, team totals to the current innings unless the match is requested. Ask for a metric for subjective rankings. Validate explicit constraints after planning, without a repair call. Some unusual phrasings can still be misunderstood or refused.
+
+### 2026-12-27 · Production Ask release
+Recreated only API and web with Compose --no-deps to keep the simulator running. Saved both prior images under krikbuzz-rollback-{api,web}:before-de9f33f.
+
+### 2026-12-27 · Fan session persistence
+The production API used the one-hour default. New fan sessions default to 24 hours with FAN_JWT_TTL override. Admins keep tab storage and a one-hour default. A valid old fan session migrates on load. Persistent browser storage increases token exposure on shared devices and to same-origin scripts.
+
+### 2026-12-27 · Reopening a tab
+Verify identity in the account element because the mobile layout hides the name.
+
+### 2026-12-27 · Live fan session release
+Kept simulator and workers running and tagged previous API and web images with before-d84cba2 for rollback.
+
+### 2026-12-27 · Feed and install controls
+Track the current over independently of feed filters. Extras appear in sequence without consuming a legal slot. Highlights include boundaries and wickets. Overs and Innings show completed summaries in the loaded history. Use a browser install prompt when provided, otherwise display manual instructions.
+
+### 2026-12-27 · Mobile feed layout
+Use one swipeable filter row on phones, align score baselines, and keep Scorecard on one line at 320px.
+
+### 2026-12-27 · Ask and PWA fixes
+Count credited batting boundaries including no-balls. Use inclusive over ranges in one innings, label partial overs and refuse unavailable ranges. Capture the install event in the document head and wait for appinstalled before hiding Install.
+
+### 2026-12-27 · Submission deployment
+Verified the release archive checksum and compared built and running image IDs. Retained the previous API and web images for rollback.
+
+### 2026-12-27 · Persistent replay
+Save the cursor after React commits the feed. First visits use the snapshot. Reconnects use the saved sequence across cycle changes. Show the recovered count until the next reconnect. Reject gaps and ignore duplicates. Invalid local values use the snapshot. An explicit server rejection resets the cursor to zero.
+
+### 2026-12-27 · Replay deployment
+Replaced only the web image and saved the previous one as krikbuzz-rollback-web:before-5b3d09f.
+
+### 2026-12-27 · Match catch-up
+Pause the socket when the tab is hidden and reconnect when visible. Use a tab cursor on refresh and a shared cursor on browser reopening. Keep the most recent recovery range and page through 50 deliveries at a time, fetching older ones from the public history endpoint.
+
+### 2026-12-27 · Catch-up deployment
+Kept the API on fb4f630 and saved the prior web image as krikbuzz-rollback-web:before-5000019.
+
+### 2026-12-27 · Catch-up visibility
+Show the most recent recovery when available. Otherwise show up to 12 deliveries from the current match cycle in order.

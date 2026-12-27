@@ -21,7 +21,9 @@ export function installOfflineSupport(version, assets) {
     const url = new URL(request.url);
     if (request.method !== 'GET' || url.origin !== worker.location.origin ||
         url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname === '/ws') return;
-    if (request.mode === 'navigate') {
+    if (url.pathname === '/manifest.webmanifest') {
+      event.respondWith(fetch(request).catch(async () => (await cacheStorage.open(name)).match(request)));
+    } else if (request.mode === 'navigate') {
       event.respondWith(fetch(request).catch(async () => (await cacheStorage.open(name)).match('/index.html')));
     } else if (allowed.has(request.url)) {
       event.respondWith(cacheStorage.open(name).then(async cache => (await cache.match(request)) ?? fetch(request)));

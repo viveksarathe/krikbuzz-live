@@ -47,7 +47,7 @@ async function tryLead(pool) {
 }
 
 export async function runSimulator(pool, {
-  signal, intervalMs = 2000, onError = () => console.error('Simulator unavailable, retrying'),
+  signal, intervalMs = 2000, lookahead, onError = () => console.error('Simulator unavailable, retrying'),
 }) {
   let leader;
   let retryMs = intervalMs;
@@ -66,8 +66,9 @@ export async function runSimulator(pool, {
           needsOpening = false;
           let newOver = opening?.created;
           if (!opening?.created) {
-            const event = await advanceDelivery(leader, 'demo', chooseDelivery);
+            const event = await advanceDelivery(leader, 'demo', lookahead?.choose ?? chooseDelivery);
             if (!event) throw new Error('Seed the demo before running the simulator');
+            lookahead?.afterCommit();
             if (event.cycleCompleted) await initializeMatch(leader, 'demo');
             newOver = event.overCompleted || event.inningsCompleted;
           }
@@ -78,6 +79,7 @@ export async function runSimulator(pool, {
         const elapsed = performance.now() - started;
         delay = elapsed >= tickMs ? tickMs : tickMs - elapsed;
       } catch (error) {
+        lookahead?.reset();
         leader?.close();
         leader = null;
         needsOpening = true;

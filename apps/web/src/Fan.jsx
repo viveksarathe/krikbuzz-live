@@ -1,3 +1,4 @@
+import { Icon } from './Icon.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { request } from './api.js';
 import { VoiceQuestion } from './VoiceQuestion.jsx';
@@ -40,7 +41,7 @@ export function Account({ onSuccess, close }) {
 
 export function Rankings({ rows }) {
   return <>
-    <h2>Leaderboard</h2>
+    <h2 className="icon-heading"><Icon name="rankings" />Leaderboard</h2>
     {rows.length ? <table>
       <thead><tr><th>Fan</th><th>Rank</th><th>Points</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.userId}><th scope="row">{row.name}</th><td>{row.rank}</td><td>{row.points}</td></tr>)}</tbody>
@@ -104,8 +105,11 @@ function Prediction({ data, submit, busy }) {
 
 function Answer({ result }) {
   if (!result) return null;
-  return <div className="answer">
-    <p>{result.answer}</p>
+  return <div className="answer" aria-live="polite">
+    <p className={result.breakdown?.length ? 'answer-total' : undefined}>{result.heading ?? result.answer}</p>
+    {result.breakdown?.length > 0 && <dl className="answer-breakdown">
+      {result.breakdown.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+    </dl>}
     {result.evidence.length > 0 && <details>
       <summary>Evidence through ball {result.asOfSeq}</summary>
       {result.evidence.map((item, index) => <p key={index}>
@@ -131,7 +135,7 @@ export function FanPanel({ view, data, session, signIn }) {
     try {
       const result = await request('/api/matches/' + encodeURIComponent(data.match.id) + '/' + path,
         { token: session.token, body });
-      if (path === 'ask') setAnswer(result);
+      if (path === 'ask') setAnswer({ ...result, question: body.question });
       else {
         setText('');
         await data.refresh();
@@ -143,7 +147,7 @@ export function FanPanel({ view, data, session, signIn }) {
     }
   }
   return <>
-    {view !== 'Predict' && <h2>{chat ? 'Match chat' : 'Ask about the match'}</h2>}
+    {view !== 'Predict' && <h2 className="icon-heading"><Icon name={chat ? 'chat' : 'ask'} />{chat ? 'Match chat' : 'Ask about the match'}</h2>}
     {!fan ? <p>{session ? 'This feature is available to fans.' :
       <button onClick={signIn}>Sign in to {chat ? 'chat' : view === 'Ask' ? 'ask a question' : 'predict'}</button>}</p>
       : view === 'Predict' ? <Prediction {...{ data, submit, busy }} />
@@ -151,7 +155,7 @@ export function FanPanel({ view, data, session, signIn }) {
           event.preventDefault();
           submit(chat ? 'chat' : 'ask', chat ? { text } : { question: text });
         }}>
-          <label>{inputLabel}<input name={inputLabel.toLowerCase()} autoComplete="off" value={text}
+          <label>{inputLabel}<input name={inputLabel.toLowerCase()} autoComplete="off" placeholder={chat ? undefined : "Try: Who is the top scorer?"} value={text}
             maxLength={300} required onChange={event => setText(event.target.value)} /></label>
           <button className="primary" disabled={busy || !text.trim()}>{chat ? 'Send' : 'Ask the Match'}</button>
           {!chat && !busy && <VoiceQuestion onTranscript={setText} />}
@@ -162,6 +166,6 @@ export function FanPanel({ view, data, session, signIn }) {
       <strong>{message.name}</strong><p>{message.text}</p>
     </li>)}</ul>}
     {chat && !data.messages.length && <p>No messages yet.</p>}
-    <Answer result={answer} />
+    <Answer result={fan && view === 'Ask' && answer?.question === text ? answer : null} />
   </>;
 }

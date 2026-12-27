@@ -78,3 +78,68 @@ Viewer-only commentary is ready for local owner review from `feat/viewer-only-co
 Capped live Sarvam smoke passed locally for idle, watched and disconnected phases. AWS and sustained watcher usage remain unverified.
 
 The local viewer-only release now defaults to a shared ₹500 Sarvam application budget. Migration and budget integration tests passed, and the change was independently reviewed. The GitHub and AWS release gates remain pending.
+
+
+### Commentary prose revision
+
+Local commentary revision stores simulated delivery details and asks Sarvam for a sentence from those facts. Deployment pending.
+
+Release checklist: deploy the exact CI-verified commit using the existing Compose project and release environment. Confirm viewer-only commentary and the ₹500 ledger limit for both API and worker. This revision adds no database migration. Retain the d2820ea release directory and its images for rollback. After promotion, check HTTPS health and readiness, confirm a fresh signed-out session receives a score before commentary, and compare the ledger after disconnecting all test viewers.
+
+
+### Commentary lookahead
+
+Implemented optional 12-delivery Sarvam lookahead for the release Compose simulator. Enable with COMMENTARY_LOOKAHEAD=1 after owner review. No release or database migration has been applied.
+
+
+### Ask, session and branding
+
+Locally added direct Ask calculations for common questions, same-tab session persistence, IPL demo team labels and a new site mark/favicon. Apply the demo seed in the next approved rollout to update existing team labels without resetting match history.
+
+The local demo now shows Chennai Super Kings vs Royal Challengers Bengaluru with team score cards and crests from the official IPL teams page (https://www.iplt20.com/teams). Squads are still simulated and use the same stable IDs.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+Added local support for recent-over totals and a structured answer card. The earlier ambiguous player-ranking fix is included. Deployment remains pending.
+
+### 2026-12-27 · Ask calculations and presentation
+Local release worktree on e8888a1. Replaced the separate recent-over tool with a reusable lastOvers filter. Added whole-match totals, player and over queries, chase figures, and explicit checks for conflicting model plans. The answer panel shows breakdowns and hides stale answers while editing. Pending owner review and deployment.
+
+### 2026-12-27 · Production Ask release
+Deployed de9f33f API and web to EC2. The workers remain on e8888a1. Source is local pending publication approval.
+
+### 2026-12-27 · Fan session persistence
+Implemented fan session restoration across tabs and browser restarts locally. Pending owner review and rollout.
+
+### 2026-12-27 · Reopening a tab
+Verified closing the original tab and reopening the site locally. Production still runs de9f33f.
+
+### 2026-12-27 · Live fan session release
+Deployed d84cba2 API and web to EC2. The commit is local on feat/submission-polish.
+
+### 2026-12-27 · Feed and install controls
+Added live ball tracker, seven feed filters and an install control. Preview at http://127.0.0.1:5192 uses fixture commentary and disables the service worker. Pending review and deployment.
+
+### 2026-12-27 · Mobile feed layout
+Updated the mobile match header, navigation, tracker spacing and feed layout locally.
+
+### 2026-12-27 · Ask and PWA fixes
+Final submission fixes for Ask and PWA on feat/submission-polish. PR #29 tracks the release.
+
+### 2026-12-27 · Submission deployment
+Deployed fb4f630 API and web. PR #29 passed both checks. Automatic approval review blocked the merge pending explicit authorization.
+
+### 2026-12-27 · Persistent replay
+Added persistent per-match WebSocket replay across reloads and browser reopening. The release includes the previous Ask and PWA deployment notes.
+
+### 2026-12-27 · Replay deployment
+Deployed web 5b3d09f to EC2. PR #29 contains the replay fix.
+
+### 2026-12-27 · Match catch-up
+Added Match catch-up for the most recent replay in the scoreboard. The dialog keeps the missed range available after refresh.
+
+### 2026-12-27 · Catch-up deployment
+Deployed web 5000019 with Match catch-up. PR #29 contains the release.
+
+### 2026-12-27 · Catch-up visibility
+Made Match catch-up visible on first visits and after reconnects.

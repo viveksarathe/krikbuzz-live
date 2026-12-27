@@ -7,11 +7,13 @@ const stats = z.strictObject({
   metric: z.enum([
     'batter_runs', 'balls_faced', 'fours', 'sixes', 'strike_rate',
     'bowler_wickets', 'bowler_runs_conceded', 'bowler_legal_balls', 'economy',
-    'over_runs', 'extras', 'total_runs', 'wickets', 'run_rate',
+    'total_fours', 'total_sixes', 'over_runs', 'extras', 'total_runs', 'wickets', 'run_rate',
   ]),
+  scope: z.literal('match').optional(),
+  minBallsFaced: z.literal(1).optional(),
   groupBy: z.enum(['batter', 'bowler', 'over', 'innings', 'none']),
   filters: z.strictObject({
-    innings: innings.optional(), overFrom: over.optional(), overTo: over.optional(),
+    lastOvers: over.optional(), innings: innings.optional(), overFrom: over.optional(), overTo: over.optional(),
     playerId: z.uuid().toLowerCase().optional(),
   }),
   sort: z.enum(['asc', 'desc']),
@@ -25,7 +27,7 @@ export function roleFor(metric) {
 }
 
 export const planSchema = z.discriminatedUnion('tool', [
-  z.strictObject({ tool: z.literal('getMatchState'), innings: innings.optional() }),
+  z.strictObject({ tool: z.literal('getMatchState'), chase: z.boolean().optional(), innings: innings.optional() }),
   stats,
   z.strictObject({
     tool: z.literal('getDeliveries'), innings: innings.optional(), over: over.optional(),
@@ -36,9 +38,13 @@ export const planSchema = z.discriminatedUnion('tool', [
 ]).refine(plan => {
   if (plan.tool === 'getDeliveries') return (plan.fromSeq ?? 1) <= (plan.toSeq ?? Infinity);
   if (plan.tool !== 'queryMatchStats') return true;
-  const { overFrom, overTo, playerId } = plan.filters;
+  const { overFrom, overTo, playerId, lastOvers } = plan.filters;
+  if (['total_fours', 'total_sixes'].includes(plan.metric) && plan.groupBy !== 'none') return false;
+  if (lastOvers && (overFrom || overTo || plan.scope || plan.groupBy === 'innings')) return false;
   if ((overFrom ?? 1) > (overTo ?? 20)) return false;
   const role = roleFor(plan.metric);
+  if (plan.minBallsFaced && (plan.metric !== 'batter_runs' || plan.groupBy !== 'batter' || plan.sort !== 'asc')) return false;
+  if (plan.scope && ((!role && plan.groupBy !== 'none') || plan.filters.innings || overFrom || overTo)) return false;
   if (role) return plan.groupBy === role || (plan.groupBy === 'none' && Boolean(playerId));
   return !playerId && ['over', 'innings', 'none'].includes(plan.groupBy);
 });

@@ -2,7 +2,33 @@ import { randomBytes } from 'node:crypto';
 
 // Public match identifiers must not reveal future outcomes.
 export function chooseDelivery(state) {
-  return fromDraw(state, randomBytes(2));
+  const bytes = randomBytes(2);
+  const delivery = fromDraw(state, bytes);
+  return { ...delivery, description: describeDelivery(delivery, bytes[1]) };
+}
+
+function describeDelivery(delivery, draw) {
+  if (delivery.extraType === 'wide') return { line: 'wide outside off', length: 'short' };
+  if (delivery.extraType === 'no_ball') return {};
+  if (delivery.wicket?.type === 'bowled') {
+    return { line: 'at the stumps', length: 'full', fieldingOutcome: 'hits the stumps' };
+  }
+  if (delivery.wicket?.type === 'caught') {
+    return { line: 'outside off', length: 'short', shot: 'cut', fieldingOutcome: 'caught at point' };
+  }
+
+  const options = [
+    { line: 'outside off', length: 'full', shot: 'cover drive', direction: 'through cover' },
+    { line: 'on leg stump', length: 'full', shot: 'flick', direction: 'through midwicket' },
+    { line: 'outside off', length: 'short', shot: 'cut', direction: 'through point' },
+  ];
+  if (delivery.boundary === 6) {
+    return { line: 'on middle stump', length: 'full', shot: 'lofted drive', direction: 'over long-on' };
+  }
+  if (delivery.batRuns === 0) {
+    return { line: 'on off stump', length: 'good length', shot: 'forward defence', fieldingOutcome: 'stopped by the bowler' };
+  }
+  return options[draw % options.length];
 }
 
 export function fromDraw({ innings, over }, [draw, dismissal]) {

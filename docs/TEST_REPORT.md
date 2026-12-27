@@ -280,3 +280,74 @@ Passed on the viewer-only worktree with real local PostgreSQL and Redis, a loopb
 ## Shared ₹500 Sarvam budget
 
 `npm test` passed 142 unit and contract tests, and `npm run test:integration` passed all 90 cases with isolated PostgreSQL and Redis. The budget tests verified concurrent denial before provider invocation, refund of unused reservation, persistence for a new caller, retention after a timeout, zero-budget denial and unsupported-model rejection. Lint, the Vite production build with `--configLoader runner`, offline bundle generation and `git diff --check` passed. No real provider or AWS verification ran for this change.
+
+
+### Commentary prose revision
+
+The local revision passed 142 unit and contract tests, lint and build. The first sandboxed contract run could not bind loopback; rerunning with loopback access passed. Database integration and browser E2E remain unrun.
+
+Database integration: 90/90 with two workers. Browser: 36/36, including pending commentary, rejected text, and the rendered fallback on mobile and desktop. The browser test persists the fallback directly; worker scheduling is covered separately by integration tests. Earlier integration attempts exposed strict scoring schema rejecting metadata (fixed), a stale fixture expectation (fixed), and database setup and prediction timeouts under concurrent load.
+
+Pre-release worker check: 11/11 commentary integration tests passed. With a viewer connected, unsupported provider prose resulted in fallback rows and durable commentary outbox events.
+
+### Commentary lookahead
+
+Passed 92 integration tests with two workers, 142 unit and contract tests, 36 desktop/mobile browser tests, lint and production build. The new tests verify speculative balls are not persisted early, individual rejected lines fall back, admin advances invalidate the plan, late batches do not delay scoring, and embedded commentary appears for live and replayed events. Browser and integration tests used provider fixtures. Live Sarvam timing, cost per accepted line and production cadence with lookahead enabled remain unverified.
+
+Viewer-only lookahead: 14/14 commentary integration tests passed using a separate Redis database. The first run shared viewer leases with the preview and failed an exact lease-count assertion. A separate local preview sample returned three deterministic score updates while no viewer was connected.
+
+Updated per owner review: the buffer can use previously prepared AI lines after viewers leave. All 14 commentary integration tests passed, including draining the prepared batch, switching to deterministic score updates, and confirming the provider call count stays at one.
+
+### Ask, session and branding
+
+All 94 database integration tests passed, including direct score and player calculations and the idempotent demo reseed. Two focused browser tests passed for mobile and desktop sign-in persistence, sign-out clearing, and the favicon link. Lint and build passed. Full browser suite and real Sarvam checks were not rerun for this change.
+
+CSK vs RCB preview: all three demo-seed integration tests passed. Confirmed both crests loaded and the page fit without horizontal overflow at 390 px and 1,440 px. Lint and production build passed.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+Recent overs: all nine Ask integration tests passed. The exact wording "last 3 over total run" returned 55 runs across exactly three completed overs, including a wide and excluding the incomplete fifth over. Lint and build passed.
+
+### 2026-12-27 · Ask update on e8888a1 plus local changes
+Initial sandbox npm test failed 11 loopback contracts (EPERM), passed after granting local ports. Final npm test passed 147/147. npm run test:integration -- tests/integration/ask.test.js passed 10/10 with local PostgreSQL and Redis and a controlled planner. PLAYWRIGHT_BROWSERS_PATH=/private/tmp/krikbuzz-prose-browsers npm run test:e2e -- tests/e2e/match.spec.js --grep 'Ask|answer|voice' passed 12/12 with fixture responses including both viewports. Production build, npm run lint and git diff --check passed. Full integration/browser suites, production and paid provider checks not run for this change.
+
+### 2026-12-27 · Production Ask release
+Production readiness passed. A fresh mobile Chromium fan session checked the last three completed overs at seq 19975 against the public ball API, including every source sequence. Overs 4–6 returned 6, 8 and 11 runs for a total of 25. Editing cleared the old answer and the worst-player question requested a metric. Session refresh and sign-out passed. npm reported three moderate findings during the build. Full suites and live model accuracy were outside this smoke test.
+
+### 2026-12-27 · Fan session persistence
+npm test passed 150 cases. npm run test:integration -- tests/integration/auth.test.js tests/integration/authorization.test.js passed 6 cases with local PostgreSQL, including lifetime checks. Playwright match.spec.js with grep session|signs out passed 4 mobile and desktop cases. Lint, build and diff checks passed. Full browser and integration suites, live deployment and the original user device were not tested.
+
+### 2026-12-27 · Reopening a tab
+The first mobile check failed because the name is hidden at that width. After checking the account text and visible sign-out control, both Chromium profiles passed the close and reopen test. Vite logged local proxy connection refusals during tab startup before route mocks were registered. No production test ran.
+
+### 2026-12-27 · Live fan session release
+Readiness and mobile Chromium smoke passed. A new test fan had a signed token lifetime of 86400 seconds. Refresh, closing and reopening the tab, browser restart, authenticated Ask and cross-tab sign-out passed. npm reported three moderate vulnerabilities. No full suite rerun or 24-hour elapsed test.
+
+### 2026-12-27 · Feed and install controls
+The first lint run flagged three browser globals in the new tests. Corrected them and reran lint, build and git diff --check successfully. npm run test:e2e passed all 44 cases with local PostgreSQL, Redis and Chromium, including offline scorecard. Local preview had no horizontal overflow at 320, 390 and 1440 px. The install prompt was simulated. Actual OS installation, production and unit and integration suites were not tested for this change.
+
+### 2026-12-27 · Mobile feed layout
+npm run test:e2e passed 44/44 including the build. Lint and diff checks passed. Chromium at 320, 390 and 1440px showed no page overflow. Unit and integration suites were not rerun for the layout edits.
+
+### 2026-12-27 · Ask and PWA fixes
+npm test passed 152 cases. The focused Ask integration suite passed 12 cases after correcting a fixture that introduced unrequested filters. Chromium ran two install tests using a dismissed prompt and a separate appinstalled event. Lint passed after a browser global correction. No physical Android device was detected. The original production manifest returned application/octet-stream. Chromium reported no installability errors. Python urllib could not verify the local trust chain, while Chromium verified HTTPS.
+
+### 2026-12-27 · Submission deployment
+GitHub runs 52100481676 and 52100476607 passed. Readiness passed. Live Chromium verified the manifest MIME type, root service worker control, cached shell, PNG sizes and zero installability errors. No native event was received in headless Chromium. No Android device was available. The live answer matched all 30 deliveries through 25264. The build reported three moderate npm vulnerabilities.
+
+### 2026-12-27 · Persistent replay
+The focused replay checks passed 10/10. The full browser suite passed 52/52 via npm run test:e2e with local PostgreSQL, Redis and Chromium. Build, lint and diff checks passed. Standalone mode used a browser flag and restored storage. Physical PWA reopening was not tested.
+
+### 2026-12-27 · Replay deployment
+The production profile recovered 25369–25370 after refresh and 25371–25372 after a Chromium restart. Both recovered counts matched ordered WebSocket frames. Readiness passed. Push CI passed. PR CI initially timed out on the mobile wicket alerts test and was rerun.
+
+The PR rerun 52101275757 passed on 5b3d09f. A second live profile restored 25428 in emulated standalone mode, recovered 25429–25431 in order and hid the install control.
+
+### 2026-12-27 · Match catch-up
+Before the change the live socket replayed 25827–25829, then delivered 25830 after sync. The feed displayed newest first. The focused browser checks passed 14/14 and the full suite passed 58/58, including tab visibility and a 251-delivery replay. Lint, build and diff checks passed. No physical device was tested.
+
+### 2026-12-27 · Catch-up deployment
+Production readiness passed. The initial smoke check read the dialog before loading finished. With an explicit wait, the live session restored 25919, replayed 25920–25923, then received 25924 live. The dialog showed the four replayed balls in order and restored the same range on refresh.
+
+### 2026-12-27 · Catch-up visibility
+All 16 focused Chromium replay and catch-up checks passed on mobile and desktop. Lint and diff checks passed. Physical device verification was unavailable.

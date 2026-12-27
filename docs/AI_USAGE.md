@@ -77,3 +77,64 @@ Viewer-only commentary was implemented with Codex and independently reviewed. Po
 The owner authorized a capped live Sarvam commentary smoke. One synthetic two-ball request used 770 input tokens and 23 output tokens, with zero cached. No fan data was sent. No provider request was made for the empty or disconnected phases.
 
 The shared Sarvam budget covers commentary, moderation, Ask and generated highlights. No live calls were made to validate the budget change. Concurrent reservations and failure handling used an injected provider.
+
+
+### Commentary prose revision
+
+Sarvam generates commentary from compact delivery facts in the local revision. One 160-output-token probe before the prompt example returned HTTP 200, but the shot phrasing needed improvement.
+
+
+### Commentary lookahead
+
+One Sarvam request handles up to 12 delivery packets. The provider sees all packets in the request. Every accepted line is checked against its own packet for vocabulary and exact outcome, which is not a semantic proof of factual correctness. The same shared budget ledger and viewer presence checks apply. Use database source counts and ledger deltas to estimate cost per accepted line in a controlled sample.
+
+
+### Ask, session and branding
+
+Common score and player questions now select allowlisted calculations directly. Other questions still use Sarvam for the query plan only. Both routes use the same pinned committed-ball evidence and refuse unsupported calculations.
+
+Ask ranking follow-up: best or worst without a metric now requests clarification. Fewest runs uses committed deliveries and includes only batters who faced at least one ball. All eight Ask integration tests passed. Pending deployment.
+
+Recent-over questions can select the calculation directly without Sarvam. For less common wording the planner may select the same allowlisted calculation. The app calculates totals and evidence itself.
+
+### 2026-12-27 · Ask planner
+Codex extended the local calculation engine and tests. Sarvam receives roster indexes in place of UUIDs and selects a plan only for unresolved wording. Retained the 384 output token ceiling and existing spending controls. No paid model used during verification. Actual billing and real model intent accuracy remain unmeasured.
+
+### 2026-12-27 · Production Ask release
+Both live Ask smoke questions used local planning and calculation. No provider billing measurement was taken.
+
+### 2026-12-27 · Fan session persistence
+Codex updated session handling and tests. Session restoration uses local browser storage and signed tokens without model calls.
+
+### 2026-12-27 · Reopening a tab
+Codex extended the browser regression test with fixture credentials.
+
+### 2026-12-27 · Live fan session release
+The live verification used a local score calculation, with no Sarvam planning call.
+
+### 2026-12-27 · Feed and install controls
+Codex implemented the tracker, install UI and tests. No provider calls are introduced.
+
+### 2026-12-27 · Mobile feed layout
+Codex inspected Chromium previews and adjusted Score.jsx and styles.css.
+
+### 2026-12-27 · Ask and PWA fixes
+Codex implemented and independently reviewed the fixes. Local regression checks used a controlled planner and no paid requests. The Sarvam budget and rate limiter remain in place.
+
+### 2026-12-27 · Submission deployment
+Live Ask verification used local planning and one synthetic fan. The API reported the ₹500 cap. No paid prompts were sent by the verification script.
+
+### 2026-12-27 · Persistent replay
+Codex implemented replay and browser tests. Replay uses stored deliveries without model calls.
+
+### 2026-12-27 · Replay deployment
+The replay smoke check read public delivery frames without asking the model a question.
+
+### 2026-12-27 · Match catch-up
+Codex implemented the replay UI and browser checks. The catch-up view uses recorded commentary and score data without model requests.
+
+### 2026-12-27 · Catch-up deployment
+The live verification used recorded WebSocket events and the public feed.
+
+### 2026-12-27 · Catch-up visibility
+Codex adjusted the catch-up display and browser regression coverage. No model request is needed.

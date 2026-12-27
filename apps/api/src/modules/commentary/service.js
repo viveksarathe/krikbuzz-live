@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { withTransaction } from '../../db/pool.js';
 
-const response = z.array(z.strictObject({
+const lineSchema = z.strictObject({
   seq: z.int().positive(),
-  templateId: z.enum(['brief', 'score', 'players']),
-})).min(1).max(2);
+  text: z.string().trim().min(1).max(220),
+});
+const response = z.array(lineSchema).min(1).max(2);
 
 function render(ball, templateId) {
   const { totalRuns, score, dismissalType, extraType, boundary, batter, bowler } = ball;
@@ -16,6 +17,66 @@ function render(ball, templateId) {
   if (templateId === 'score') return result + '. Score ' + score.runs + '/' + score.wickets + '.';
   if (templateId === 'players') return bowler + ' to ' + batter + ': ' + result + '.';
   return result + '.';
+}
+
+// Keep the outcome authoritative and constrain prose to the facts for this delivery.
+export function commentaryFacts(ball) {
+  return {
+    seq: ball.seq,
+    batter: ball.batter,
+    bowler: ball.bowler,
+    ...ball.description,
+    outcome: render(ball, 'brief').slice(0, -1),
+  };
+}
+
+const connectiveWords = new Set(
+  'a an and at ball before bowls comes delivers delivery goes in it of on the this to with from plays sends gets is for'.split(' '),
+);
+
+export function validateCommentary(text, facts) {
+  const normalized = text.toLowerCase();
+  if (!normalized.endsWith('.') || /[.!?]/.test(normalized.slice(0, -1))) {
+    throw new Error('Expected one commentary sentence');
+  }
+  const words = value => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const allowed = new Set(Object.values(facts).filter(value => typeof value === 'string').flatMap(words));
+  const outcome = facts.outcome.toLowerCase();
+  if (!normalized.endsWith(outcome + '.') ||
+      words(text).some(word => !allowed.has(word) && !connectiveWords.has(word))) {
+    throw new Error('Commentary contains unsupported delivery details');
+  }
+  return text;
+}
+
+export function scoreUpdate(ball) {
+  return { text: render(ball, 'score'), source: 'fallback', model: null };
+}
+
+export async function generatePreparedLines(balls, generate, model) {
+  const facts = balls.map(commentaryFacts);
+  const output = await generate(structuredClone(facts));
+  if (!Array.isArray(output)) return new Map();
+  const lines = new Map();
+  const seen = new Set();
+  for (const entry of output) {
+    const parsed = lineSchema.safeParse(entry);
+    if (!parsed.success) continue;
+    const { seq, text } = parsed.data;
+    const fact = facts.find(item => item.seq === seq);
+    if (!fact) continue;
+    if (seen.has(seq)) {
+      lines.delete(seq);
+      continue;
+    }
+    seen.add(seq);
+    try {
+      lines.set(seq, { text: validateCommentary(text, fact), source: 'ai', model });
+    } catch {
+      // This delivery keeps its score update. Other valid lines are still usable.
+    }
+  }
+  return lines;
 }
 
 export async function pending(pool, { matchId, cycleId, viewerOnly = false }) {
@@ -37,7 +98,7 @@ export async function pending(pool, { matchId, cycleId, viewerOnly = false }) {
     .map(({ ball, batter, bowler, recent, committed }) => ({ ...ball, batter, bowler, recent, committed }));
 }
 
-async function save(client, ball, text, source, model) {
+export async function save(client, ball, text, source, model) {
   const { matchId, cycleId, seq } = ball;
   const inserted = await client.query(`
     INSERT INTO ball_commentary (match_id, seq, text, source, model)
@@ -53,21 +114,18 @@ async function save(client, ball, text, source, model) {
 export async function processBatch(pool, generate, scope) {
   const facts = scope.facts ?? await pending(pool, scope);
   if (!facts.length) return 0;
-  const providerFacts = facts.map(fact => {
-    const ball = { ...fact };
-    delete ball.recent;
-    delete ball.committed;
-    return ball;
-  });
+  const providerFacts = facts.map(commentaryFacts);
   const lines = response.parse(await generate(structuredClone(providerFacts)));
   if (lines.length !== facts.length || facts.some(ball => !lines.some(line => line.seq === ball.seq))) {
     throw new Error('Invalid commentary sequence');
   }
+  const validated = new Map(lines.map(line => [
+    line.seq, validateCommentary(line.text, providerFacts.find(fact => fact.seq === line.seq)),
+  ]));
   return withTransaction(pool, async client => {
     let count = 0;
     for (const ball of facts) {
-      const { templateId } = lines.find(line => line.seq === ball.seq);
-      count += await save(client, ball, render(ball, templateId), 'ai', scope.model ?? null);
+      count += await save(client, ball, validated.get(ball.seq), 'ai', scope.model ?? null);
     }
     return count;
   });

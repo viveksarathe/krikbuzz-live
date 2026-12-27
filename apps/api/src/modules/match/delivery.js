@@ -2,6 +2,7 @@ import { listSquadPlayers, insertOpeningOver } from './repository.js';
 import { settleOver } from '../predictions/service.js';
 import { enqueueSummary } from '../summaries/service.js';
 import { enqueueWicketAlert } from '../push/service.js';
+import { save } from '../commentary/service.js';
 import { scoreDelivery } from './scoring.js';
 import {
   lockPlayingState, insertBall, saveInnings, saveOver, applyStats, startChase,
@@ -35,7 +36,7 @@ function selectBowler(squad, overNo) {
   return rotation[(overNo - 1) % rotation.length].id;
 }
 
-function makeEvent(match, seq, delivery, result, winnerTeamId) {
+function makeEvent(match, seq, delivery, result, winnerTeamId, description) {
   const { ball, overCompleted, inningsCompleted, nextState: { innings } } = result;
   const { runs, wickets, extras, legalBalls, target, freeHitPending } = innings;
   return {
@@ -48,8 +49,25 @@ function makeEvent(match, seq, delivery, result, winnerTeamId) {
       overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`,
       runRate: legalBalls ? 6 * runs / legalBalls : 0,
     },
+    ...(description && Object.keys(description).length ? { description } : {}),
     committedAt: new Date().toISOString(), commentary: null,
   };
+}
+
+// Use the same scorer and bowler rotation as a committed delivery.
+function projectDelivery(state, { description, ...delivery }, bowlers) {
+  const result = scoreDelivery(state, delivery);
+  const { innings, over } = result.nextState;
+  const ball = {
+    ...result.ball, boundary: delivery.boundary ?? null, description,
+    score: { runs: innings.runs, wickets: innings.wickets },
+  };
+  if (result.inningsCompleted) return { ball, next: null };
+  if (result.overCompleted) {
+    innings.bowlerId = selectBowler(bowlers, over.number + 1);
+    result.nextState.over = { number: over.number + 1, status: 'open', runs: 0, legalBalls: 0, deliveries: 0 };
+  }
+  return { ball, next: result.nextState };
 }
 
 function determineWinner(innings, teams) {
@@ -85,17 +103,24 @@ export async function commitDelivery(client, match, seq, chooseDelivery) {
   if (selectBowler(bowlers, state.over.number) !== state.innings.bowlerId) {
     throw new Error('Active bowler does not match the rotation');
   }
-  const delivery = chooseDelivery(structuredClone(state), { cycleId, seq });
+  const project = (before, candidate) => projectDelivery(before, candidate, bowlers);
+  const { description, preparedCommentary, ...delivery } = chooseDelivery(structuredClone(state), {
+    cycleId, seq, project, names: new Map(players.map(player => [player.id, player.name])),
+  });
   const result = scoreDelivery(state, delivery);
   const { innings, over } = result.nextState;
   const winnerTeamId = determineWinner(innings, persisted.innings);
-  const event = makeEvent(match, seq, delivery, result, winnerTeamId);
+  const event = makeEvent(match, seq, delivery, result, winnerTeamId, description);
 
   if (result.overCompleted && !result.inningsCompleted) {
     innings.bowlerId = selectBowler(bowlers, over.number + 1);
   }
   if (result.inningsCompleted && !result.overCompleted) over.status = 'cancelled';
 
+  if (preparedCommentary) {
+    const { text, source, model } = preparedCommentary;
+    event.commentary = { matchId: event.matchId, cycleId, ballSeq: seq, text, source, model };
+  }
   await insertBall(client, event);
   await saveInnings(client, cycleId, seq, innings);
   await saveOver(client, cycleId, innings.number, seq, over);
@@ -104,6 +129,10 @@ export async function commitDelivery(client, match, seq, chooseDelivery) {
   await transition(client, event, innings, batters, bowlers);
   await advanceCursor(client, event);
   await enqueueBall(client, event);
+  if (event.commentary) {
+    const { text, source, model } = event.commentary;
+    await save(client, event, text, source, model);
+  }
   if (event.inningsCompleted) await enqueueSummary(client, event);
   if (event.isWicket) await enqueueWicketAlert(client, event);
   return event;

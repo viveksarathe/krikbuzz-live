@@ -244,16 +244,51 @@ test('voice Ask keeps the typed flow available without browser recognition', asy
   expect(posts).toEqual([{ pathname: '/api/matches/demo/ask', data: { question: 'What is the score?' } }]);
 });
 
+test('restores the session after refresh and closing the original tab', async ({ page, context }) => {
+  await watch(page);
+  const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.signature';
+  await page.route('**/api/auth/login', route => route.fulfill({
+    json: { token, user: { id: 'fan', name: 'Vivek', role: 'fan' } },
+  }));
+  await button(page, 'Sign in').click();
+  await page.getByLabel('Email', { exact: true }).fill('fan@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('test-password');
+  await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(button(page, 'Sign out')).toBeVisible();
+  await page.reload();
+  await expect(button(page, 'Sign out')).toBeVisible();
+  await page.close();
+  const reopened = await context.newPage();
+  await watch(reopened);
+  await expect(button(reopened, 'Sign out')).toBeVisible();
+  await expect(reopened.locator('.account span')).toHaveText('Vivek');
+  const second = await context.newPage();
+  await watch(second);
+  await expect(button(second, 'Sign out')).toBeVisible();
+  await button(reopened, 'Sign out').click();
+  await expect(button(second, 'Sign in')).toBeVisible();
+  await second.close();
+  await reopened.reload();
+  await expect(button(reopened, 'Sign in')).toBeVisible();
+  await expect(reopened.locator('link[rel="icon"]')).toHaveAttribute('href', '/krikbuzz-mark.svg');
+});
+
 test('reconnects from the last applied sequence and replays missed balls', async ({ page }) => {
   const { sockets, cursors, balls } = await watch(page);
-  const fourth = delivery(4, 8);
+  const fourth = { ...delivery(4, 8), commentary: {
+    matchId: 'demo', cycleId, ballSeq: 4, text: 'Wells plays through cover.', source: 'ai', model: 'fixture',
+  } };
   balls.push(fourth);
   sockets.at(-1).send(JSON.stringify(fourth));
   await expect(page.getByText('8/0', { exact: true }).first()).toBeVisible();
-  balls.push(delivery(5, 10), delivery(6, 12));
+  await expect(page.getByText('Wells plays through cover.', { exact: true })).toBeVisible();
+  balls.push(delivery(5, 10), { ...delivery(6, 12), commentary: {
+    matchId: 'demo', cycleId, ballSeq: 6, text: 'Wells plays a forward defence.', source: 'ai', model: 'fixture',
+  } });
   await sockets.at(-1).close({ code: 1012, reason: 'Restart' });
   await expect.poll(() => cursors.at(-1)).toBe(4);
   await expect(page.getByText('12/0', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Wells plays a forward defence.', { exact: true })).toBeVisible();
   await expect(page.getByText('Live', { exact: true }).first()).toBeVisible();
 });
 
@@ -418,4 +453,220 @@ test('recovers a missed commentary line beyond the newest page on reconnect', as
   });
   await sockets.at(-1).close({ code: 1012 });
   await expect(page.getByText('Late boundary commentary.')).toBeVisible();
+});
+
+test('Ask shows a total and breakdown and hides the previous result when editing', async ({ page }) => {
+  await watch(page);
+  await signIn(page);
+  await page.route('**/api/matches/demo/ask', route => route.fulfill({ json: {
+    answer: '25 runs in overs 2–4 of innings 1.', status: 'answered', asOfSeq: 24, cycleId,
+    breakdown: [9, 8, 8].map((n, i) => ({ label: 'Over ' + (i + 2), value: n + ' runs' })),
+    evidence: [{ metric: 'total_runs', value: 9, sourceSeqs: [7, 8, 9, 10, 11, 12] }],
+  } }));
+  await button(page, 'Ask').click();
+  const question = page.getByLabel('Question', { exact: true });
+  await question.fill('last 3 over total run');
+  await button(page, 'Ask the Match').click();
+  await expect(page.getByText('25 runs in overs 2–4 of innings 1.')).toBeVisible();
+  await expect(page.locator('.answer-breakdown dt')).toHaveText(['Over 2', 'Over 3', 'Over 4']);
+  await question.fill('Who took the most wickets?');
+  await expect(page.locator('.answer')).toHaveCount(0);
+});
+
+test('tracker counts extras without consuming legal slots and filters preserve the live total', async ({ page }) => {
+  const { play, balls, sockets } = await watch(page);
+  const tracker = page.getByRole('region', { name: 'Ball tracker' });
+  await expect(tracker).toContainText('6 runs · 0 wkts');
+  await expect(tracker.locator('.pending-ball')).toHaveCount(4);
+  await expect(tracker.locator('.over-strip span')).toHaveText(['4', 'Wd', '1', '·', '·', '·', '·']);
+  await button(page, 'Fours').click();
+  await expect(page.locator('.feed li')).toHaveCount(1);
+  await button(page, 'Wickets').click();
+  await expect(page.locator('.feed li')).toHaveCount(0);
+  const wicket = { ...delivery(4, 6), isWicket: true, batRuns: 0, totalRuns: 0,
+    score: { ...delivery(4, 6).score, wickets: 1 } };
+  balls.push(wicket);
+  sockets.at(-1).send(JSON.stringify(wicket));
+  await expect(tracker).toContainText('6 runs · 1 wkt');
+  await expect(tracker.locator('.pending-ball')).toHaveCount(3);
+  await expect(page.locator('.feed li')).toHaveCount(1);
+  await button(page, 'Highlights').click();
+  await expect(page.locator('.feed li')).toHaveCount(2);
+  await button(page, 'Sixes').click();
+  await expect(page.locator('.feed li')).toHaveCount(0);
+  await button(page, 'Overs').click();
+  for (let i = 0; i < 3; i++) play(1);
+  await expect(tracker).toContainText('Over 2');
+  await expect(tracker.locator('.pending-ball')).toHaveCount(6);
+  await expect(page.locator('.over-block')).toContainText('9 runs in over');
+  await expect(page.locator('.feed li')).toHaveCount(0);
+  await button(page, 'Innings').click();
+  await expect(page.locator('.over-block')).toHaveCount(0);
+  await button(page, 'All').click();
+  await expect(page.locator('.feed li')).toHaveCount(7);
+  expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
+});
+
+test('install uses a browser prompt when available and offers a manual guide otherwise', async ({ page }) => {
+  await watch(page);
+  await button(page, 'Install app').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await button(page, 'Close').click();
+  await page.addInitScript(() => {
+    const observer = new globalThis.MutationObserver(() => {
+      if (!globalThis.document.querySelector('link[rel=manifest]')) return;
+      observer.disconnect();
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = async () => {
+        globalThis.promptCalled = true;
+        return { outcome: 'dismissed' };
+      };
+      globalThis.dispatchEvent(event);
+    });
+    observer.observe(globalThis.document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await button(page, 'Install app').click();
+  await expect.poll(() => page.evaluate(() => globalThis.promptCalled)).toBe(true);
+  await expect(button(page, 'Install app')).toBeVisible();
+  await page.evaluate(() => globalThis.dispatchEvent(new Event('appinstalled')));
+  await expect(button(page, 'Install app')).toHaveCount(0);
+});
+
+test('refresh resumes from the committed cursor and counts only ordered replay', async ({ page }) => {
+  const { balls, cursors, sockets } = await watch(page);
+  const key = 'krikbuzz:cursor:v1:demo';
+  await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('3');
+  const next = { ...delivery(4, 8), cycleId: '00000000-0000-4000-8000-000000000002' };
+  balls.push(next, { ...next, seq: 5, deliveryInOver: 2 });
+  await page.routeWebSocket('**/ws?*', socket => {
+    cursors.push(Number(new URL(socket.url()).searchParams.get('since')));
+    sockets.push(socket);
+    socket.send(JSON.stringify(next));
+    socket.send(JSON.stringify(next));
+  });
+  await page.reload();
+  await expect.poll(() => cursors.at(-1)).toBe(3);
+  await expect(page.getByText('Catching up', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recovered 1 delivery', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('4');
+  sockets.at(-1).send(JSON.stringify(balls.at(-1)));
+  sockets.at(-1).send(JSON.stringify({ type: 'sync_complete', lastSeq: 5 }));
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
+  await expect(page.locator('.feed li .seq')).toHaveText(['#5', '#4', '#3', '#2', '#1']);
+  await expect.poll(() => page.evaluate(k => globalThis.localStorage.getItem(k), key)).toBe('5');
+  const live = { ...next, seq: 6, deliveryInOver: 3 };
+  balls.push(live);
+  sockets.at(-1).send(JSON.stringify(live));
+  await expect(page.locator('.feed li .seq').first()).toHaveText('#6');
+  await button(page, 'Match catch-up').click();
+  const dialog = page.getByRole('dialog', { name: 'Match catch-up' });
+  await expect(dialog.locator('li strong:first-child')).toHaveText([/#4 /, /#5 /]);
+  await button(page, 'Close').click();
+});
+
+test('reopening a browser profile in standalone mode restores the previous match cursor', async ({ browser }) => {
+  const first = await browser.newContext();
+  const original = await first.newPage();
+  await watch(original);
+  const storageState = await first.storageState();
+  await first.close();
+  const reopened = await browser.newContext({ storageState });
+  try {
+    const page = await reopened.newPage();
+    await page.addInitScript(() => Object.defineProperty(globalThis.navigator, 'standalone', { value: true }));
+    const { cursors } = await watch(page, 'fan', false, [delivery(4, 6), delivery(5, 6)]);
+    expect(cursors[0]).toBe(3);
+    await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
+    await expect(page.locator('.feed li .seq')).toHaveText(['#5', '#4', '#3', '#2', '#1']);
+    await page.reload();
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    await button(page, 'Match catch-up').click();
+    await expect(page.getByRole('dialog').locator('li')).toHaveCount(2);
+  } finally {
+    await reopened.close();
+  }
+});
+
+test('invalid and future cursors reset safely without affecting other matches', async ({ page }) => {
+  const { cursors } = await watch(page);
+  for (const bad of ['-1', 'NaN', '3.5', '9999999999999999999', '99']) {
+    await page.evaluate(value => {
+      globalThis.localStorage.setItem('krikbuzz:cursor:v1:demo', value);
+      globalThis.localStorage.setItem('krikbuzz:cursor:v1:other', '7');
+    }, bad);
+    await page.reload();
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    expect(cursors.at(-1)).toBe(3);
+    expect(await page.evaluate(() => globalThis.localStorage.getItem('krikbuzz:cursor:v1:other'))).toBe('7');
+  }
+});
+
+test('a replay gap reconnects at the last processed ball without counting duplicates', async ({ page }) => {
+  const { sockets, balls, cursors } = await watch(page);
+  balls.push(delivery(4, 8), delivery(5, 10), delivery(6, 12));
+  const socket = sockets.at(-1);
+  socket.send(JSON.stringify(balls[3]));
+  socket.send(JSON.stringify(balls[5]));
+  await expect.poll(() => cursors.at(-1)).toBe(4);
+  await expect(page.getByText('Recovered 2 deliveries', { exact: true })).toBeVisible();
+  await expect(page.locator('.feed li .seq')).toHaveText(['#6', '#5', '#4', '#3', '#2', '#1']);
+});
+
+test('match catch-up pages the missed range beyond the visible feed', async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.localStorage.setItem('krikbuzz:cursor:v1:demo', '3');
+  });
+  const backlog = Array.from({ length: 251 }, (_, i) => ({
+    ...delivery(i + 4, 6), deliveryInOver: i % 6 + 1,
+    over: Math.floor(i / 6) % 20 + 1, cycleId: 'cycle-' + Math.floor(i / 120),
+  }));
+  await watch(page, 'fan', false, backlog);
+  await expect(page.getByText('Recovered 251 deliveries')).toBeVisible();
+  await button(page, 'Match catch-up').click();
+  const rows = page.getByRole('dialog').locator('li');
+  await expect(rows).toHaveCount(50);
+  await expect(rows.first()).toContainText('#4 ');
+  await expect(rows.last()).toContainText('#53 ');
+  await button(page, 'Next').click();
+  await expect(rows.first()).toContainText('#54 ');
+  await button(page, 'Previous').click();
+  await expect(rows.first()).toContainText('#4 ');
+});
+
+test('a returning tab replays from its own cursor even when another tab advanced the shared one', async ({ page }) => {
+  const { balls, cursors } = await watch(page);
+  balls.push(delivery(4, 6), delivery(5, 6));
+  await page.evaluate(() => globalThis.localStorage.setItem('krikbuzz:cursor:v1:demo', '5'));
+  await page.reload();
+  await expect(page.getByText('Recovered 2 deliveries')).toBeVisible();
+  expect(cursors.at(-1)).toBe(3);
+});
+
+test('returning to a hidden tab catches up before the next live delivery', async ({ page }) => {
+  const { balls, cursors } = await watch(page);
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: true });
+    globalThis.document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('Reconnecting', { exact: true })).toBeVisible();
+  balls.push(delivery(4, 8), delivery(5, 10));
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, 'hidden', { configurable: true, value: false });
+    globalThis.document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('Recovered 2 deliveries')).toBeVisible();
+  expect(cursors).toEqual([3, 3]);
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+});
+
+test('Match catch-up is visible on a fresh visit and shows recent deliveries in order', async ({ page }) => {
+  await watch(page);
+  await button(page, 'Match catch-up').click();
+  const dialog = page.getByRole('dialog', { name: 'Match catch-up' });
+  await expect(dialog).toContainText('Latest 3 deliveries');
+  await expect(dialog.locator('li strong:first-child')).toHaveText([/#1 /, /#2 /, /#3 /]);
+  await button(page, 'Close').click();
+  await expect(button(page, 'Match catch-up')).toBeVisible();
 });

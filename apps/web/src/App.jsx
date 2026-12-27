@@ -5,9 +5,12 @@ import { useMatch } from './useMatch.js';
 import { Feed, Highlights, Scorecard, Scoreboard } from './Score.jsx';
 import { Account, FanPanel, Rankings } from './Fan.jsx';
 import { loadScorecard, saveScorecard } from './offline.js';
+import { loadSession, storeSession, sessionKey } from './session.js';
+import { InstallApp } from './InstallApp.jsx';
+import { Icon } from './Icon.jsx';
 import { WicketAlerts } from './WicketAlerts.jsx';
 
-const views = ['Feed', 'Scorecard', 'Predict', 'Chat', 'Ask'];
+const views = { Feed: 'feed', Scorecard: 'score', Predict: 'trophy', Chat: 'chat', Ask: 'ask' };
 
 function subscribeOnline(change) {
   window.addEventListener('online', change);
@@ -45,10 +48,12 @@ function MatchCentre({ id, session, signIn }) {
     : <p role="status">Loading match…</p>;
 
   return <>
-    <Scoreboard match={match} connection={connection} session={session} refresh={refresh} />
+    <Scoreboard match={match} connection={connection} recovered={data.recovered} recovery={data.recovery}
+      commentary={data.commentary} session={session} refresh={refresh} balls={data.balls} />
     {error && <div className="notice" role="alert">{error.message} <button onClick={data.retry}>Retry</button></div>}
     <nav aria-label="Match sections">
-      {views.map(name => <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</button>)}
+      {Object.entries(views).map(([name, icon]) => <button key={name} aria-pressed={view === name}
+        onClick={() => setView(name)}><Icon name={icon} />{name}</button>)}
     </nav>
     <div className="columns">
       <section className="panel" aria-label={view}>
@@ -57,9 +62,14 @@ function MatchCentre({ id, session, signIn }) {
         {['Predict', 'Chat', 'Ask'].includes(view) &&
           <FanPanel key={view + (session?.user.id ?? '')} {...{ view, session, signIn, data }} />}
       </section>
-      <aside className="panel">
-        <Rankings rows={leaderboard} />
-        {id === 'demo' && session?.user.role === 'fan' && <WicketAlerts key={session.user.id} session={session} />}
+      <aside className="match-sidebar" aria-label="Match sidebar">
+        <section className="panel" aria-label="Leaderboard">
+          <Rankings rows={leaderboard} />
+          {id === 'demo' && session?.user.role === 'fan' && <WicketAlerts key={session.user.id} session={session} />}
+        </section>
+        {view === 'Feed' && <section className="panel" aria-label="Ask AI">
+          <FanPanel key={session?.user.id ?? 'guest'} view="Ask" {...{ session, signIn, data }} />
+        </section>}
       </aside>
     </div>
   </>;
@@ -67,7 +77,28 @@ function MatchCentre({ id, session, signIn }) {
 
 export default function App() {
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(loadSession);
+  function updateSession(value) {
+    storeSession(value);
+    setSession(value);
+  }
+  useEffect(() => {
+    function onExpired(event) {
+      if (event.detail === session?.token) updateSession(null);
+    }
+    function syncSession(event) {
+      if (event && event.key !== sessionKey && event.key !== null) return;
+      if (session?.user.role !== 'admin') setSession(loadSession());
+    }
+    window.addEventListener('storage', syncSession);
+    window.addEventListener('pageshow', syncSession);
+    window.addEventListener('krikbuzz:session-expired', onExpired);
+    return () => {
+      window.removeEventListener('storage', syncSession);
+      window.removeEventListener('pageshow', syncSession);
+      window.removeEventListener('krikbuzz:session-expired', onExpired);
+    };
+  }, [session?.token, session?.user.role]);
   const [account, setAccount] = useState(false);
   const [selected, setSelected] = useState(null);
   const list = useQuery({ queryKey: ['matches'], enabled: online, queryFn: ({ signal }) => request('/api/matches', { signal }) });
@@ -78,13 +109,16 @@ export default function App() {
   }
   return <div className="shell">
     <a className="skip" href="#match">Skip to match</a>
-    <header>
-      <h1><span className="mark" aria-hidden="true">K</span><span>Krikbuzz Live</span></h1>
-      {session ? <div className="account"><span>{session.user.name}</span>
-        <button onClick={() => setSession(null)}>Sign out</button></div>
-        : <button aria-expanded={account} onClick={() => setAccount(!account)}>Sign in</button>}
+    <header className="site-header">
+      <h1><img className="brand-mark" src="/krikbuzz-mark.svg" alt="" width="38" height="38" /><span>Krikbuzz Live</span></h1>
+      <div className="header-actions">
+        <InstallApp />
+        {session ? <div className="account"><span>{session.user.name}</span>
+          <button className="icon-control" onClick={() => updateSession(null)}><Icon name="signOut" />Sign out</button></div>
+          : <button className="icon-control" aria-expanded={account} onClick={() => setAccount(!account)}><Icon name="signIn" />Sign in</button>}
+      </div>
     </header>
-    {account && !session && <Account onSuccess={value => { setSession(value); setAccount(false); }}
+    {account && !session && <Account onSuccess={value => { updateSession(value); setAccount(false); }}
       close={() => setAccount(false)} />}
     <main id="match">
       {matches.length > 1 && <label>Match<select value={id} onChange={event => setSelected(event.target.value)}>
