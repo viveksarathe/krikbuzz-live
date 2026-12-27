@@ -14,6 +14,9 @@ export async function request(path, { token, body, signal } = {}) {
     if (error.name === 'AbortError') throw error;
     throw new Error('Could not reach the match service. Please try again.');
   }
+  if (response.status === 401 && token) {
+    globalThis.window?.dispatchEvent(new CustomEvent('krikbuzz:session-expired', { detail: token }));
+  }
   if (!response.ok) throw new Error(data.error?.message ?? 'Request failed. Please try again.');
   return data;
 }

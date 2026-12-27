@@ -4,8 +4,8 @@ import { createPool, withTransaction } from '../../apps/api/src/db/pool.js';
 const squads = [
   {
     key: 1,
-    name: 'Harbor XI',
-    shortName: 'HBR',
+    name: 'Chennai Super Kings',
+    shortName: 'CSK',
     players: [
       [101, 'Ari Vale', 'batter'],
       [102, 'Dev Rowan', 'batter'],
@@ -22,8 +22,8 @@ const squads = [
   },
   {
     key: 2,
-    name: 'Summit XI',
-    shortName: 'SMT',
+    name: 'Royal Challengers Bengaluru',
+    shortName: 'RCB',
     players: [
       [201, 'Aman Peak', 'batter'],
       [202, 'Varun Holt', 'batter'],
@@ -55,7 +55,8 @@ try {
     for (const squad of squads) {
       const teamId = fixtureId(squad.key);
       await client.query(`INSERT INTO teams (id, name, short_name) VALUES ($1, $2, $3)
-        ON CONFLICT (id) DO NOTHING`, [teamId, squad.name, squad.shortName]);
+        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, short_name = EXCLUDED.short_name
+        WHERE teams.name IS DISTINCT FROM EXCLUDED.name OR teams.short_name IS DISTINCT FROM EXCLUDED.short_name`, [teamId, squad.name, squad.shortName]);
 
       for (const [key, name, role] of squad.players) {
         await client.query(`INSERT INTO players (id, team_id, name, role) VALUES ($1, $2, $3, $4)

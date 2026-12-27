@@ -106,7 +106,7 @@ describe.skipIf(!target)('Ask the Match with a controlled planner and real Postg
       await play(6);
       return { tool: 'getMatchState' };
     });
-    const { body } = await ask('What is the score?').expect(200);
+    const { body } = await ask('Summarize the scoreboard for me').expect(200);
     expect(body).toMatchObject({ status: 'answered', asOfSeq: 1, cycleId: opening.cycleId });
     expect(body.answer).toContain('4');
     expect(body.answer).not.toContain('10');
@@ -120,9 +120,30 @@ describe.skipIf(!target)('Ask the Match with a controlled planner and real Postg
   it('does not disclose provider failures or invent an answer when the provider is unavailable', async () => {
     await play(2);
     planQuestion.mockRejectedValueOnce(new Error('provider private detail'));
-    const response = await ask('What is the score?').expect(503);
+    const response = await ask('Summarize the scoreboard for me').expect(503);
     expect(JSON.stringify(response.body)).not.toContain('provider private detail');
     expect(response.body).not.toHaveProperty('answer');
+  });
+
+  it('answers common score and player questions directly from committed deliveries', async () => {
+    await play(4);
+    await play(1);
+    const cases = [
+      ['What is the score?', '5/0'],
+      ['Who is the top scorer?', 'Ari Vale — 5 runs'],
+      ['How many runs did Ari Vale score?', 'Ari Vale — 5 runs'],
+      ['How many runs in over 1?', '5 runs'],
+    ];
+    for (const [question, expected] of cases) {
+      const { body } = await ask(question).expect(200);
+      expect(body.status).toBe('answered');
+      expect(body.answer).toContain(expected);
+      expect(body.evidence[0].sourceSeqs.length).toBeGreaterThan(0);
+    }
+    await expect(ask('How many runs in over 3?')).resolves.toMatchObject({
+      body: { status: 'unsupported', evidence: [] },
+    });
+    expect(planQuestion).not.toHaveBeenCalled();
   });
 
   it('caps planning attempts across requests with a shared per-fan Redis window', async () => {

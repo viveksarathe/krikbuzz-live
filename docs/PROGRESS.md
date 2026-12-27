@@ -90,3 +90,10 @@ Release checklist: deploy the exact CI-verified commit using the existing Compos
 ### Commentary lookahead
 
 Implemented optional 12-delivery Sarvam lookahead for the release Compose simulator. Enable with COMMENTARY_LOOKAHEAD=1 after owner review. No release or database migration has been applied.
+
+
+### Ask, session and branding
+
+Locally added direct Ask calculations for common questions, same-tab session persistence, IPL demo team labels and a new site mark/favicon. Apply the demo seed in the next approved rollout to update existing team labels without resetting match history.
+
+The local demo now shows Chennai Super Kings vs Royal Challengers Bengaluru with team score cards and crests from the official IPL teams page (https://www.iplt20.com/teams). Squads are still simulated and use the same stable IDs.

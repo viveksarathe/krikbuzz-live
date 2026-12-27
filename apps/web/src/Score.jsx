@@ -2,12 +2,24 @@ import { useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { request } from './api.js';
 
-export function Scoreboard({ match, connection, session, refresh }) {
+const teamCrests = { CSK: '/teams/csk.svg', RCB: '/teams/rcb.svg' };
+
+function TeamBadge({ team }) {
+  const crest = teamCrests[team?.shortName];
+  if (crest) return <span className="team-crest" data-team={team.shortName}>
+    <img src={crest} alt="" width="64" height="64" />
+  </span>;
+  return team?.shortName ? <span className="team-badge" aria-hidden="true">{team.shortName}</span> : null;
+}
+
+export function Scoreboard({ match, connection, session, refresh, balls = [] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const team = id => match.teams.find(t => t.id === id)?.name;
   const { score } = match;
-  const batting = match.teams.find(item => item.id === match.battingTeamId);
+  const matchup = match.teams.map(item => item.name).join(' vs ');
+  const shortMatchup = match.teams.every(item => teamCrests[item.shortName]);
+  const firstInnings = balls.find(ball => ball.cycleId === match.cycleId && ball.innings === 1 && ball.inningsCompleted)?.score;
   async function simulate() {
     setBusy(true);
     setError('');
@@ -25,14 +37,24 @@ export function Scoreboard({ match, connection, session, refresh }) {
       <span className="status" role="status" data-live={connection === 'Live'}>{connection}</span>
       {match.id === 'demo' && <span className="match-format">Demo match</span>}
     </div>
-    <h2 className="match-title">{match.teams.map(t => t.name).join(' vs ')}</h2>
+    <h2 className="match-title" aria-label={matchup}>
+      {shortMatchup ? <>{match.teams[0].shortName}<span className="versus">vs</span>{match.teams[1].shortName}</> : matchup}
+    </h2>
     {score ? <>
       <div className="scoreline">
-        <div className="batting-card">
-          {batting?.shortName && <span className="team-badge" aria-hidden="true">{batting.shortName}</span>}
-          <div><span>{batting?.name} · Innings {match.innings}</span>
-            <div className="score"><strong>{score.runs}/{score.wickets}</strong> <span>{score.overs} overs</span></div>
-          </div>
+        <div className="matchup-cards">
+          {match.teams.map(item => {
+            const batting = item.id === match.battingTeamId;
+            const total = batting ? score : match.innings === 2 ? firstInnings : null;
+            return <div key={item.id} className="batting-card" data-batting={batting}>
+              <TeamBadge team={item} />
+              <div className="team-card-copy">
+                <span className="team-card-name">{item.name}</span>
+                {total ? <div className="score"><strong>{total.runs}/{total.wickets}</strong> <span>{total.overs} overs</span></div>
+                  : <span className="team-card-status">{match.innings === 1 ? 'Yet to bat' : 'Batted first'}</span>}
+              </div>
+            </div>;
+          })}
         </div>
         <dl>
           <div><dt>Run rate</dt><dd>{score.runRate.toFixed(2)}</dd></div>
@@ -126,7 +148,9 @@ export function Scorecard({ data: { card, match } }) {
       const waiting = batting.filter(p => !batted(p));
       return <section key={innings.number} className="innings">
         <div className="innings-header">
-          <div><small>Innings {innings.number}</small><h3>{team?.name ?? 'Batting team'}</h3></div>
+          <div className="innings-team"><TeamBadge team={team} /><div>
+            <small>Innings {innings.number}</small><h3>{team?.name ?? 'Batting team'}</h3>
+          </div></div>
           {current && match.score && <div className="over-score">
             <strong>{match.score.runs}/{match.score.wickets}</strong><small>{match.score.overs} overs</small>
           </div>}

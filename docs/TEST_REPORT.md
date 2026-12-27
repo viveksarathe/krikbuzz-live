@@ -297,3 +297,9 @@ Passed 92 integration tests with two workers, 142 unit and contract tests, 36 de
 Viewer-only lookahead: 14/14 commentary integration tests passed using a separate Redis database. The first run shared viewer leases with the preview and failed an exact lease-count assertion. A separate local preview sample returned three deterministic score updates while no viewer was connected.
 
 Updated per owner review: the buffer can use previously prepared AI lines after viewers leave. All 14 commentary integration tests passed, including draining the prepared batch, switching to deterministic score updates, and confirming the provider call count stays at one.
+
+### Ask, session and branding
+
+All 94 database integration tests passed, including direct score and player calculations and the idempotent demo reseed. Two focused browser tests passed for mobile and desktop sign-in persistence, sign-out clearing, and the favicon link. Lint and build passed. Full browser suite and real Sarvam checks were not rerun for this change.
+
+CSK vs RCB preview: all three demo-seed integration tests passed. Confirmed both crests loaded and the page fit without horizontal overflow at 390 px and 1,440 px. Lint and production build passed.

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { planCommonQuestion } from './common-questions.js';
 import { answerPlan } from './answers.js';
 import { planSchema } from './plan.js';
 
@@ -48,9 +49,10 @@ export async function askMatch({ pool, redis, planQuestion }, matchId, userId, q
   const respond = (plan, balls = []) => ({ ...answerPlan(plan, context, balls), asOfSeq, cycleId });
   if (!cycleId) return respond(refusal);
 
-  // The model receives only public roster data and the pinned cursor. Its output
-  // selects an allowlisted calculation, never SQL or the final answer.
-  const parsed = planSchema.safeParse(await planQuestion(question, structuredClone(context)));
+  // Common requests use the same evidence engine without a provider call. For
+  // other wording the LLM selects a calculation from public roster facts.
+  const common = planCommonQuestion(question, context.players ?? []);
+  const parsed = planSchema.safeParse(common ?? await planQuestion(question, structuredClone(context)));
   if (!parsed.success || parsed.data.tool === 'unsupported') return respond(refusal);
   const { rows } = await pool.query(`
     SELECT event_payload FROM balls

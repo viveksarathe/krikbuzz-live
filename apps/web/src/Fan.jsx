@@ -152,7 +152,7 @@ export function FanPanel({ view, data, session, signIn }) {
           event.preventDefault();
           submit(chat ? 'chat' : 'ask', chat ? { text } : { question: text });
         }}>
-          <label>{inputLabel}<input name={inputLabel.toLowerCase()} autoComplete="off" value={text}
+          <label>{inputLabel}<input name={inputLabel.toLowerCase()} autoComplete="off" placeholder={chat ? undefined : "Try: Who is the top scorer?"} value={text}
             maxLength={300} required onChange={event => setText(event.target.value)} /></label>
           <button className="primary" disabled={busy || !text.trim()}>{chat ? 'Send' : 'Ask the Match'}</button>
           {!chat && !busy && <VoiceQuestion onTranscript={setText} />}

@@ -26,7 +26,7 @@ it('seeds stable squads and a scheduled match when several seeds start together'
     array_agg(p.id ORDER BY p.id) AS player_ids FROM teams t JOIN players p ON p.team_id = t.id
     GROUP BY t.id ORDER BY t.short_name`);
   expect(first.map(({ name, short_name, player_ids }) => [name, short_name, player_ids.length])).toEqual([
-    ['Harbor XI', 'HBR', 11], ['Summit XI', 'SMT', 11],
+    ['Chennai Super Kings', 'CSK', 11], ['Royal Challengers Bengaluru', 'RCB', 11],
   ]);
   const match = await database.pool.query('SELECT * FROM matches');
   expect(match.rows).toEqual([expect.objectContaining({
@@ -60,7 +60,7 @@ it('preserves the current cycle, sequence, status, and update time on rerun', as
 });
 
 it('rolls back the fixture when the second team name belongs to another ID', async () => {
-  await database.pool.query("INSERT INTO teams (id, name, short_name) VALUES ($1, 'Summit XI', 'EXS')", [conflictingTeam]);
+  await database.pool.query("INSERT INTO teams (id, name, short_name) VALUES ($1, 'Royal Challengers Bengaluru', 'EXS')", [conflictingTeam]);
   const result = await database.runScript(seed);
   expect(result.code, result.output).toBe(1);
   expect(result.output).toContain('teams_name_key');

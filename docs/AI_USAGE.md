@@ -87,3 +87,8 @@ Sarvam generates commentary from compact delivery facts in the local revision. O
 ### Commentary lookahead
 
 One Sarvam request handles up to 12 delivery packets. The provider sees all packets in the request. Every accepted line is checked against its own packet for vocabulary and exact outcome, which is not a semantic proof of factual correctness. The same shared budget ledger and viewer presence checks apply. Use database source counts and ledger deltas to estimate cost per accepted line in a controlled sample.
+
+
+### Ask, session and branding
+
+Common score and player questions now select allowlisted calculations directly. Other questions still use Sarvam for the query plan only. Both routes use the same pinned committed-ball evidence and refuse unsupported calculations.

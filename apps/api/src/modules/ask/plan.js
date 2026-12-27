@@ -9,6 +9,7 @@ const stats = z.strictObject({
     'bowler_wickets', 'bowler_runs_conceded', 'bowler_legal_balls', 'economy',
     'over_runs', 'extras', 'total_runs', 'wickets', 'run_rate',
   ]),
+  scope: z.literal('match').optional(),
   groupBy: z.enum(['batter', 'bowler', 'over', 'innings', 'none']),
   filters: z.strictObject({
     innings: innings.optional(), overFrom: over.optional(), overTo: over.optional(),
@@ -39,6 +40,7 @@ export const planSchema = z.discriminatedUnion('tool', [
   const { overFrom, overTo, playerId } = plan.filters;
   if ((overFrom ?? 1) > (overTo ?? 20)) return false;
   const role = roleFor(plan.metric);
+  if (plan.scope && (!role || plan.filters.innings || overFrom || overTo)) return false;
   if (role) return plan.groupBy === role || (plan.groupBy === 'none' && Boolean(playerId));
   return !playerId && ['over', 'innings', 'none'].includes(plan.groupBy);
 });

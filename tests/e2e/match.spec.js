@@ -244,6 +244,25 @@ test('voice Ask keeps the typed flow available without browser recognition', asy
   expect(posts).toEqual([{ pathname: '/api/matches/demo/ask', data: { question: 'What is the score?' } }]);
 });
 
+test('restores the session on refresh and clears it when the fan signs out', async ({ page }) => {
+  await watch(page);
+  const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.signature';
+  await page.route('**/api/auth/login', route => route.fulfill({
+    json: { token, user: { id: 'fan', name: 'Vivek', role: 'fan' } },
+  }));
+  await button(page, 'Sign in').click();
+  await page.getByLabel('Email', { exact: true }).fill('fan@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('test-password');
+  await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(button(page, 'Sign out')).toBeVisible();
+  await page.reload();
+  await expect(button(page, 'Sign out')).toBeVisible();
+  await button(page, 'Sign out').click();
+  await page.reload();
+  await expect(button(page, 'Sign in')).toBeVisible();
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/krikbuzz-mark.svg');
+});
+
 test('reconnects from the last applied sequence and replays missed balls', async ({ page }) => {
   const { sockets, cursors, balls } = await watch(page);
   const fourth = { ...delivery(4, 8), commentary: {

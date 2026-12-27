@@ -36,7 +36,7 @@ function valueFor(metric, balls) {
 function stats(plan, context, balls) {
   const { metric, groupBy, filters, limit, sort } = plan;
   const innings = filters.innings ?? context.innings;
-  const acrossInnings = groupBy === 'innings' && !filters.innings;
+  const acrossInnings = plan.scope === 'match' || (groupBy === 'innings' && !filters.innings);
   const { overFrom = 1, overTo, playerId } = filters;
   const latest = Math.max(...balls.map(ball => ball.over));
   if (overTo > latest || overFrom > latest) return unsupported();
@@ -87,17 +87,19 @@ function deliveries(plan, context, balls) {
 
 export function answerPlan(plan, context, history) {
   if (plan.tool === 'unsupported') return unsupported();
-  const allInnings = plan.tool === 'getDeliveries' || plan.groupBy === 'innings';
+  const allInnings = plan.tool === 'getDeliveries' || plan.groupBy === 'innings' || plan.scope === 'match';
   const innings = plan.filters?.innings ?? plan.innings ?? (allInnings ? null : context.innings);
-  const balls = history.filter(ball => (!innings || ball.innings === innings) && ball.seq <= context.asOfSeq);
+  const recorded = history.filter(ball => ball.seq <= context.asOfSeq);
+  let balls = recorded.filter(ball => !innings || ball.innings === innings);
+  if (!balls.length && plan.tool === 'getMatchState' && !plan.innings) balls = recorded.slice(-1);
   if (!balls.length) return unsupported();
   if (plan.tool === 'queryMatchStats') return stats(plan, context, balls);
   if (plan.tool === 'getDeliveries') return deliveries(plan, context, balls);
   const last = balls.at(-1);
   const { score, winnerTeamId, cycleCompleted } = last;
   if (!score) return unsupported();
-  const evidence = [{ innings, ...score, winnerTeamId, cycleCompleted, sourceSeqs: [last.seq] }];
+  const evidence = [{ innings: last.innings, ...score, winnerTeamId, cycleCompleted, sourceSeqs: [last.seq] }];
   const target = score.target ? ` Target ${score.target}.` : '';
   const result = cycleCompleted ? (winnerTeamId ? ' Winner ' + context.teams?.find(t => t.id === winnerTeamId)?.name + '.' : ' Tie.') : '';
-  return answered(`Innings ${innings} is ${score.runs}/${score.wickets} after ${score.overs} overs. Run rate ${score.runRate.toFixed(2)}.${target}${result}`, evidence);
+  return answered(`Innings ${last.innings} is ${score.runs}/${score.wickets} after ${score.overs} overs. Run rate ${score.runRate.toFixed(2)}.${target}${result}`, evidence);
 }
