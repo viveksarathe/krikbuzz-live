@@ -38,9 +38,8 @@ export function Scoreboard({ match, connection, recovered, recovery, commentary,
       {recovered > 0 && <span className="match-format">
         Recovered {recovered} {recovered === 1 ? 'delivery' : 'deliveries'}
       </span>}
-      {recovery && <MatchCatchUp key={recovery.through} id={match.id} range={recovery}
-        balls={balls} commentary={commentary} />}
       {match.id === 'demo' && <span className="match-format">Demo match</span>}
+      <MatchCatchUp match={match} recovery={recovery} balls={balls} commentary={commentary} />
     </div>
     <h2 className="match-title" aria-label={matchup}>
       {shortMatchup ? <>{match.teams[0].shortName}<span className="versus">vs</span>{match.teams[1].shortName}</> : matchup}
@@ -74,16 +73,18 @@ export function Scoreboard({ match, connection, recovered, recovery, commentary,
   </section>;
 }
 
-function MatchCatchUp({ id, range, balls, commentary }) {
+function MatchCatchUp({ match, recovery, balls, commentary }) {
+  const [range, setRange] = useState(null);
+  const id = match.id;
   const dialog = useRef(null);
   const [page, setPage] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const size = 50;
-  const count = range.through - range.since;
+  const count = range ? range.through - range.since : 0;
 
-  async function showPage(since) {
-    const until = Math.min(since + size, range.through);
+  async function showPage(since, selected = range) {
+    const until = Math.min(since + size, selected.through);
     setPending(true);
     setError('');
     try {
@@ -96,6 +97,12 @@ function MatchCatchUp({ id, range, balls, commentary }) {
           deliveries.some((ball, index) => ball.matchId !== id || ball.seq !== since + index + 1)) {
         throw new Error('Incomplete history');
       }
+      if (selected.recent) {
+        deliveries = deliveries.filter(ball => ball.cycleId === match.cycleId);
+        if (!deliveries.length) return;
+        since = deliveries[0].seq - 1;
+        setRange({ ...selected, since });
+      }
       setPage({ since, until, deliveries });
     } catch {
       setError('Could not load these deliveries. Please try again.');
@@ -105,8 +112,16 @@ function MatchCatchUp({ id, range, balls, commentary }) {
   }
 
   function open() {
+    setPage(null);
+    setError('');
+    setRange(recovery);
     dialog.current.showModal();
-    showPage(range.since);
+    if (recovery) {
+      showPage(recovery.since, recovery);
+    } else if (match.score && match.lastSeq) {
+      const since = Math.max(0, match.lastSeq - 12);
+      showPage(since, { since, through: match.lastSeq, recent: true });
+    }
   }
 
   return <>
@@ -118,10 +133,12 @@ function MatchCatchUp({ id, range, balls, commentary }) {
         <h2 id="catch-up-title">Match catch-up</h2>
         <button onClick={() => dialog.current.close()}>Close</button>
       </header>
-      <p>{count} missed {count === 1 ? 'delivery' : 'deliveries'} · #{range.since + 1}–#{range.through}</p>
+      {range ? <p>{range.recent ? 'Latest ' + count : count + ' missed'} {count === 1 ? 'delivery' : 'deliveries'}
+        {' · '}#{range.since + 1}–#{range.through}</p>
+        : !pending && !error && <p>No deliveries yet.</p>}
       {error && <p role="alert">{error}</p>}
       {pending && <p role="status">Loading deliveries…</p>}
-      {page && <ol aria-label="Missed deliveries, oldest first">
+      {page && <ol aria-label={range.recent ? 'Recent deliveries, oldest first' : 'Missed deliveries, oldest first'}>
         {page.deliveries.map(ball => <li key={ball.seq}>
           <span className="ball" data-kind={ballKind(ball)}>{outcome(ball)}</span>
           <div>

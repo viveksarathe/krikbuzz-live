@@ -140,3 +140,6 @@ Added Match catch-up for the most recent replay in the scoreboard. The dialog ke
 
 ### 2026-12-27 · Catch-up deployment
 Deployed web 5000019 with Match catch-up. PR #29 contains the release.
+
+### 2026-12-27 · Catch-up visibility
+Made Match catch-up visible on first visits and after reconnects.

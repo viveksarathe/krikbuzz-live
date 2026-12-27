@@ -135,3 +135,6 @@ Codex implemented the replay UI and browser checks. The catch-up view uses recor
 
 ### 2026-12-27 · Catch-up deployment
 The live verification used recorded WebSocket events and the public feed.
+
+### 2026-12-27 · Catch-up visibility
+Codex adjusted the catch-up display and browser regression coverage. No model request is needed.

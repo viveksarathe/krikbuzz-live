@@ -348,3 +348,6 @@ Before the change the live socket replayed 25827–25829, then delivered 25830 a
 
 ### 2026-12-27 · Catch-up deployment
 Production readiness passed. The initial smoke check read the dialog before loading finished. With an explicit wait, the live session restored 25919, replayed 25920–25923, then received 25924 live. The dialog showed the four replayed balls in order and restored the same range on refresh.
+
+### 2026-12-27 · Catch-up visibility
+All 16 focused Chromium replay and catch-up checks passed on mobile and desktop. Lint and diff checks passed. Physical device verification was unavailable.

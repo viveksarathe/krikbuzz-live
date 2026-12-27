@@ -360,11 +360,12 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 .scoreboard .catch-up-button {
   margin: 0;
   padding: 8px 12px;
-  background: #ffffff18;
-  color: white;
-  border: 1px solid #b9d1ff66;
+  margin-left: auto;
+  background: #dceaff;
+  color: #17274c;
+  border: 1px solid #b9d1ff;
 }
-.scoreboard .catch-up-button:hover { background: #ffffff2b; }
+.scoreboard .catch-up-button:hover { background: #f5f8ff; }
 .catch-up {
   width: min(94vw, 550px);
   max-height: 85dvh;

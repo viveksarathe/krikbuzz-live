@@ -660,3 +660,13 @@ test('returning to a hidden tab catches up before the next live delivery', async
   expect(cursors).toEqual([3, 3]);
   await expect(page.getByText('Live', { exact: true })).toBeVisible();
 });
+
+test('Match catch-up is visible on a fresh visit and shows recent deliveries in order', async ({ page }) => {
+  await watch(page);
+  await button(page, 'Match catch-up').click();
+  const dialog = page.getByRole('dialog', { name: 'Match catch-up' });
+  await expect(dialog).toContainText('Latest 3 deliveries');
+  await expect(dialog.locator('li strong:first-child')).toHaveText([/#1 /, /#2 /, /#3 /]);
+  await button(page, 'Close').click();
+  await expect(button(page, 'Match catch-up')).toBeVisible();
+});

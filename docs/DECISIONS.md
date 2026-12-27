@@ -193,3 +193,6 @@ Pause the socket when the tab is hidden and reconnect when visible. Use a tab cu
 
 ### 2026-12-27 · Catch-up deployment
 Kept the API on fb4f630 and saved the prior web image as krikbuzz-rollback-web:before-5000019.
+
+### 2026-12-27 · Catch-up visibility
+Show the most recent recovery when available. Otherwise show up to 12 deliveries from the current match cycle in order.
