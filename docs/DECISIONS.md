@@ -190,3 +190,6 @@ Replaced only the web image and saved the previous one as krikbuzz-rollback-web:
 
 ### 2026-12-27 · Match catch-up
 Pause the socket when the tab is hidden and reconnect when visible. Use a tab cursor on refresh and a shared cursor on browser reopening. Keep the most recent recovery range and page through 50 deliveries at a time, fetching older ones from the public history endpoint.
+
+### 2026-12-27 · Catch-up deployment
+Kept the API on fb4f630 and saved the prior web image as krikbuzz-rollback-web:before-5000019.

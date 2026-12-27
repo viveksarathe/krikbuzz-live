@@ -65,7 +65,13 @@ test('a fan can opt in and turn wicket alerts off from the built app', async ({ 
     ]);
   } finally {
     await page.close();
-    if (server.listening) await new Promise(resolve => server.close(resolve));
+    if (server.listening) {
+      await new Promise(resolve => {
+        server.close(resolve);
+        // Chromium can keep a service worker HTTP connection open after page.close().
+        server.closeAllConnections();
+      });
+    }
   }
 });
 

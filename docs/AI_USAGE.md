@@ -132,3 +132,6 @@ The replay smoke check read public delivery frames without asking the model a qu
 
 ### 2026-12-27 · Match catch-up
 Codex implemented the replay UI and browser checks. The catch-up view uses recorded commentary and score data without model requests.
+
+### 2026-12-27 · Catch-up deployment
+The live verification used recorded WebSocket events and the public feed.

@@ -345,3 +345,6 @@ The PR rerun 52101275757 passed on 5b3d09f. A second live profile restored 25428
 
 ### 2026-12-27 · Match catch-up
 Before the change the live socket replayed 25827–25829, then delivered 25830 after sync. The feed displayed newest first. The focused browser checks passed 14/14 and the full suite passed 58/58, including tab visibility and a 251-delivery replay. Lint, build and diff checks passed. No physical device was tested.
+
+### 2026-12-27 · Catch-up deployment
+Production readiness passed. The initial smoke check read the dialog before loading finished. With an explicit wait, the live session restored 25919, replayed 25920–25923, then received 25924 live. The dialog showed the four replayed balls in order and restored the same range on refresh.
