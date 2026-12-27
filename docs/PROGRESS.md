@@ -131,3 +131,6 @@ Deployed fb4f630 API and web. PR #29 passed both checks. Automatic approval revi
 
 ### 2026-12-27 · Persistent replay
 Added persistent per-match WebSocket replay across reloads and browser reopening. The release includes the previous Ask and PWA deployment notes.
+
+### 2026-12-27 · Replay deployment
+Deployed web 5b3d09f to EC2. PR #29 contains the replay fix.

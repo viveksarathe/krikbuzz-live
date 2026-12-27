@@ -337,3 +337,8 @@ GitHub runs 52100481676 and 52100476607 passed. Readiness passed. Live Chromium 
 
 ### 2026-12-27 · Persistent replay
 The focused replay checks passed 10/10. The full browser suite passed 52/52 via npm run test:e2e with local PostgreSQL, Redis and Chromium. Build, lint and diff checks passed. Standalone mode used a browser flag and restored storage. Physical PWA reopening was not tested.
+
+### 2026-12-27 · Replay deployment
+The production profile recovered 25369–25370 after refresh and 25371–25372 after a Chromium restart. Both recovered counts matched ordered WebSocket frames. Readiness passed. Push CI passed. PR CI initially timed out on the mobile wicket alerts test and was rerun.
+
+The PR rerun 52101275757 passed on 5b3d09f. A second live profile restored 25428 in emulated standalone mode, recovered 25429–25431 in order and hid the install control.

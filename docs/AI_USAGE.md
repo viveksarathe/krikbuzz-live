@@ -126,3 +126,6 @@ Live Ask verification used local planning and one synthetic fan. The API reporte
 
 ### 2026-12-27 · Persistent replay
 Codex implemented replay and browser tests. Replay uses stored deliveries without model calls.
+
+### 2026-12-27 · Replay deployment
+The replay smoke check read public delivery frames without asking the model a question.
